@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}FBR Connections | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">FBR Connections</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>FBR Connections</h1>
+    <p class="muted">All companies' FBR connections. Open a connection to run sandbox scenario tests and verify it.</p>
+  </div>
+</section>
+<section class="list-panel">
+  <form class="search-form" method="get">
+    <input name="q" value="{{ query }}" placeholder="Search company or NTN">
+    <button class="button" type="submit">Search</button>
+  </form>
+  {% if companies %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>NTN</th>
+          <th>FBR Environment</th>
+          <th>Connection Status</th>
+          <th>Updated</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for company in companies %}
+        <tr>
+          <td><strong>{{ company.legal_name }}</strong><small>{{ company.owner.email }}</small></td>
+          <td>{{ company.ntn }}</td>
+          <td>
+            <span class="rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest {% if company.fbr_environment == 'production' %}bg-fn-amber-bg text-fn-amber-fg dark:bg-fn-amber-fg/15{% else %}bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300{% endif %}">{{ company.get_fbr_environment_display }}</span>
+          </td>
+          <td>
+            {% if company.connection_status == 'verified' %}
+            <span class="status-badge">Verified</span>
+            {% elif company.connection_status == 'failed' %}
+            <span class="status-badge !bg-fn-rose-bg !text-fn-rose-fg dark:!bg-fn-rose-fg/15">Failed</span>
+            {% elif company.connection_status == 'inactive' %}
+            <span class="status-badge !bg-gray-200 !text-gray-600 dark:!bg-night-alt dark:!text-night-muted">Inactive</span>
+            {% else %}
+            <span class="status-badge !bg-fn-amber-bg !text-fn-amber-fg dark:!bg-fn-amber-fg/15">Pending Verification</span>
+            {% endif %}
+          </td>
+          <td>{{ company.updated_at|date:"M j, Y H:i" }}</td>
+          <td>
+            <span class="inline-flex items-center gap-2">
+              <a class="table-action" href="{% url 'fbr:connection_detail' company.pk %}" title="View" aria-label="View {{ company.legal_name }} connection">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              </a>
+              {% if company.fbr_environment == 'sandbox' %}
+              <a class="table-action" href="{% url 'fbr:connection_detail' company.pk %}" title="Test Sandbox Connection" aria-label="Test sandbox connection for {{ company.legal_name }}">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </a>
+              {% endif %}
+              {% if company.connection_status != 'verified' %}
+              <form method="post" action="{% url 'fbr:connection_verify' company.pk %}" onsubmit="return confirm('Mark this connection as verified?');">
+                {% csrf_token %}
+                <button class="table-action" type="submit" title="Activate/Verify" aria-label="Verify {{ company.legal_name }} connection">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>
+                </button>
+              </form>
+              {% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><strong>No companies found.</strong><p>Company connections appear here once companies are registered.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

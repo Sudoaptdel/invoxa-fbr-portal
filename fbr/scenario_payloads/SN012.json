@@ -1,0 +1,47 @@
+{
+  "id": "SN012",
+  "name": "SN0012",
+  "sourceFile": "SN0012-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 10000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-05-15",
+      "sellerNTNCNIC": "8885801",
+      "sellerBusinessName": "Company name",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "1000000000000",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "invoiceRefNo": "SI-20250515-001",
+      "scenarioId": "SN012",
+      "buyerRegistrationType": "Unregistered",
+      "items": [
+        {
+          "hsCode": "0101.2100",
+          "productDescription": "TEST",
+          "rate": "1.43%",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 123,
+          "totalValues": 132,
+          "valueSalesExcludingST": 100,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 1.43,
+          "salesTaxWithheldAtSource": 2,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "1450(I)/2021",
+          "fedPayable": 0,
+          "discount": 0,
+          "saleType": "Petroleum Products",
+          "sroItemSerialNo": "4"
+        }
+      ]
+    }
+  }
+}

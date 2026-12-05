@@ -1,0 +1,47 @@
+{
+  "id": "SN020",
+  "name": "SN0020",
+  "sourceFile": "SN0020-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 18000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-04-21",
+      "sellerNTNCNIC": "8885801",
+      "sellerBusinessName": "Company name",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "1000000000000",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "buyerRegistrationType": "Unregistered",
+      "scenarioId": "SN020",
+      "invoiceRefNo": "SI-20250421-001",
+      "items": [
+        {
+          "hsCode": "0101.2900",
+          "productDescription": "TEST",
+          "rate": "1%",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 122,
+          "totalValues": 0,
+          "valueSalesExcludingST": 1000,
+          "salesTaxApplicable": 10,
+          "salesTaxWithheldAtSource": 0,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "6th Schd Table III",
+          "fedPayable": 0,
+          "discount": 0,
+          "saleType": "Electric Vehicle",
+          "sroItemSerialNo": "20"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SN022",
+  "name": "SN0022",
+  "sourceFile": "SN0022-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 20000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-04-21",
+      "sellerNTNCNIC": "8885801",
+      "sellerBusinessName": "Company name",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "1000000000000",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "buyerRegistrationType": "Unregistered",
+      "scenarioId": "SN022",
+      "invoiceRefNo": "SI-20250421-001",
+      "items": [
+        {
+          "hsCode": "3104.2000",
+          "productDescription": "TEST",
+          "rate": "18% + Rs.60/kg",
+          "uoM": "KG",
+          "quantity": 1,
+          "valueSalesExcludingST": 100,
+          "fixedNotifiedValueOrRetailPrice": 60,
+          "salesTaxApplicable": 78,
+          "salesTaxWithheldAtSource": 0,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "EIGHTH SCHEDULE Table 1",
+          "fedPayable": 0,
+          "discount": 0,
+          "totalValues": 0,
+          "saleType": "Potassium Chlorate",
+          "sroItemSerialNo": "56"
+        }
+      ]
+    }
+  }
+}

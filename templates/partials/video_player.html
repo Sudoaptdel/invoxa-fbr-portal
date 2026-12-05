@@ -1,0 +1,119 @@
+{% comment %}
+  Reusable video player component (facade pattern) — used by video guide posts.
+
+  Render with:  {% include "partials/video_player.html" with video=player %}
+  where `video` (a.k.a. `player`) is the dict returned by
+  VideoPost.player_context() in guides/video_posts.py.
+
+  WHY A FACADE: the Drive /preview iframe pulls in a lot of JavaScript, which
+  would sit on the critical path of an article page. So the first paint shows
+  only the branded thumbnail + play button + duration chip (all local bytes),
+  and the real player is created on click, or pre-built on hover/focus while the
+  browser is idle. Nothing here is layout-shifting: the screen keeps a fixed
+  16/9 box, and the thumbnail carries width/height attributes.
+
+  TWO SOURCES, ONE SWITCH (VIDEO_SOURCE in guides/video_posts.py):
+    "drive" — Google Drive /preview iframe, injected by static/js/guides_video.js
+              with allow="autoplay; fullscreen", loading="lazy" and
+              referrerpolicy="no-referrer".
+    "self"  — a real <video controls playsinline preload="metadata" poster=...>
+              in the markup, so the file still plays with JavaScript switched
+              off; the script then takes the controls over with the styled bar.
+              Do not hot-link a scraped Drive download URL — it is unreliable
+              and against Google's terms; upload the mp4 (see guides/README.md).
+
+  Accessibility: the play control is a real <button> (keyboard + focus ring),
+  labelled "Play video: <title>", and the whole component is inert under
+  prefers-reduced-motion (no pulse, no lift).
+{% endcomment %}
+<div class="vg-player"
+     data-vg-player
+     data-vg-source="{{ video.source }}"
+     data-vg-embed="{{ video.embed_url }}"
+     data-vg-self-src="{{ video.self_src }}"
+     data-vg-poster="{{ video.poster_url }}"
+     data-vg-title="{{ video.title }}">
+
+  <div class="vg-frame">
+    <div class="vg-chrome" aria-hidden="true">
+      <span class="vg-dots">
+        <span class="vg-dot"></span>
+        <span class="vg-dot"></span>
+        <span class="vg-dot"></span>
+      </span>
+      {% if video.source == 'self' %}
+      <span class="vg-url">invoxa.codinglayers.tech/media/videos</span>
+      {% else %}
+      <span class="vg-url">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        drive.google.com
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="vg-screen">
+      <img class="vg-poster"
+           src="{{ video.poster_url }}"
+           width="{{ video.image_width }}"
+           height="{{ video.image_height }}"
+           alt="{{ video.alt_text }}"
+           fetchpriority="high"
+           decoding="async" />
+
+      {% if video.source == 'self' %}
+      <video class="vg-video"
+             data-vg-video
+             poster="{{ video.poster_url }}"
+             preload="metadata"
+             playsinline
+             controls>
+        <source src="{{ video.self_src }}" type="video/mp4" />
+        Your browser cannot play this video.
+        <a href="{{ video.drive_view_url }}" target="_blank" rel="noopener">Watch it on Google Drive</a>.
+      </video>
+      {% endif %}
+
+      <button type="button" class="vg-play" data-vg-play aria-label="Play video: {{ video.title }}">
+        <span class="vg-play-ring" aria-hidden="true"></span>
+        <span class="vg-play-core" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+        </span>
+        <span class="vg-play-label">Play video</span>
+      </button>
+
+      <div class="vg-overlay" aria-hidden="true">
+        <p class="vg-overlay-title">{{ video.title }}</p>
+        <span class="vg-duration">{{ video.duration_label }}</span>
+      </div>
+    </div>
+
+    {% if video.source == 'self' %}
+    <div class="vg-controls" data-vg-controls hidden>
+      <button type="button" class="vg-ctl" data-vg-toggle aria-label="Pause video">
+        <svg class="vg-ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="vg-ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+      </button>
+      <span class="vg-time" data-vg-current>0:00</span>
+      <input class="vg-range" data-vg-seekbar type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek video position" />
+      <span class="vg-time" data-vg-duration>0:00</span>
+      <span class="vg-speed">
+        <select data-vg-speed class="vg-select" aria-label="Playback speed">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </span>
+      <button type="button" class="vg-ctl" data-vg-fullscreen aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="vg-fallback">
+    Video not loading?
+    <a href="{{ video.drive_view_url }}" target="_blank" rel="noopener">Open it directly on Google Drive</a>
+  </p>
+</div>

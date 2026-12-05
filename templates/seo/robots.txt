@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /invoices/
+Disallow: /company/
+Disallow: /customers/
+Disallow: /products/
+Disallow: /fbr/
+Disallow: /api/
+Disallow: /login/
+Disallow: /logout/
+Disallow: /register/
+Disallow: /verify-email/
+Disallow: /password-change/
+Disallow: /password-reset/
+
+Sitemap: {{ site_url }}/sitemap.xml

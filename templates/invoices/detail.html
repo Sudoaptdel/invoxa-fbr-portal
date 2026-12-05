@@ -1,0 +1,147 @@
+{% extends "base.html" %} {% load invoice_format %} {% block title %}Invoice {{ invoice.invoice_ref_no }}
+| Invoxa{% endblock %} {% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><a href="{% url 'invoices:list' %}">Invoices</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">{{ invoice.invoice_ref_no|default:"Draft" }}</span></li>
+  </ol>
+</nav>
+{% endblock %} {% block main_content %}
+{% if fbr_error_detail %}
+<details class="message message-error">
+  <summary>FBR detail ({{ fbr_error_detail.code }})</summary>
+  <p>{{ fbr_error_detail.message }}</p>
+</details>
+{% endif %}
+<section class="dashboard-head">
+  <div>
+    <h1>{{ invoice.invoice_ref_no|default:"Draft invoice" }}</h1>
+    <p class="muted">
+      {{ invoice.buyer_business_name }} / {{ invoice.invoice_date }}
+    </p>
+  </div>
+  <span class="status-badge{% if invoice.status == 'rejected' %} status-badge-rejected{% endif %}">{{ invoice.get_status_display }}</span>
+  {% if invoice.requires_current_month_date and not invoice.fbr_invoice_number %}
+  <span class="status-badge status-badge-rejected">Previous month date</span>
+  {% endif %}
+</section>
+<div class="invoice-actions detail-actions">
+  <div>
+    <span class="text-xs font-semibold text-gray-500 dark:text-night-muted">Environment: {{ fbr_environment|upper }}</span>
+    {% if invoice.fbr_invoice_number %}
+    <span class="text-xs font-semibold text-gray-500 dark:text-night-muted">FBR Invoice #: {{ invoice.fbr_invoice_number }}</span>
+    {% endif %}
+  </div>
+  <div>
+    {% if can_validate %}
+    <form method="post" action="{% url 'invoices:validate' invoice.pk %}">
+      {% csrf_token %}
+      <button class="button button-quiet" type="submit">
+        Validate with FBR
+      </button>
+    </form>
+    {% endif %} {% if can_submit %}
+    <form method="post" action="{% url 'invoices:submit' invoice.pk %}">
+      {% csrf_token %}
+      <button class="button button-primary" type="submit">
+        Submit to FBR <span>-></span>
+      </button>
+    </form>
+    {% endif %}
+    {% if invoice.fbr_invoice_number %}
+    <a class="button button-quiet" href="{% url 'invoices:download' invoice.pk %}">
+      Download invoice
+    </a>
+    {% endif %}
+    {% if invoice.is_editable %}
+    <a class="button button-quiet" href="{% url 'invoices:edit' invoice.pk %}">
+      Edit invoice
+    </a>
+    <a class="button button-danger" href="{% url 'invoices:delete' invoice.pk %}">
+      Delete
+    </a>
+    {% endif %}
+  </div>
+</div>
+<section class="list-panel">
+  <div class="invoice-summary">
+    <div>
+      <span>Buyer NTN / CNIC</span><strong>{{ invoice.buyer_ntn_cnic }}</strong>
+    </div>
+    <div><span>Subtotal</span><strong>PKR {{ invoice.subtotal|invoice_amount }}</strong></div>
+    <div>
+      <span>Sales tax</span><strong>PKR {{ invoice.sales_tax_total|invoice_amount }}</strong>
+    </div>
+    <div><span>Total</span><strong>PKR {{ invoice.grand_total|invoice_amount }}</strong></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>HS code</th>
+          <th>Qty</th>
+          <th>Rate</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in invoice.items.all %}
+        <tr>
+          <td>{{ item.product_description }}</td>
+          <td>{{ item.hs_code }}</td>
+          <td>{{ item.display_quantity|invoice_amount }} {{ item.display_uom }}</td>
+          <td>{{ item.rate }}%</td>
+          <td>PKR {{ item.total_values|invoice_amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if invoice.synced_via_agent %}
+<section class="list-panel">
+  <p class="muted">Synced via agent by {{ invoice.agent_windows_username }} from {{ invoice.agent_local_ip }} at {{ invoice.agent_synced_at }}</p>
+</section>
+{% endif %}
+<section class="list-panel">
+  <h2>FBR activity</h2>
+  {% if attempts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Action</th>
+          <th>HTTP</th>
+          <th>Status</th>
+          <th>Error</th>
+          <th>FBR #</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in attempts %}
+        <tr>
+          <td>{{ attempt.created_at }}</td>
+          <td>{{ attempt.get_kind_display }}</td>
+          <td>{{ attempt.http_status|default:"-" }}</td>
+          <td>
+            {% if attempt.kind == "validate" %} {{
+            attempt.validation_status|default:"-" }} {% else %} {{
+            attempt.submission_status|default:"-" }} {% endif %}
+          </td>
+          <td>{{ attempt.error_message|default:"-" }}</td>
+          <td>{{ attempt.fbr_invoice_number|default:"-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No FBR attempts yet. Validate first, then submit.</p>
+  {% endif %}
+</section>
+{% endblock %}
