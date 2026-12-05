@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Invoxa — FBR Digital Invoicing Software Pakistan{% endblock %}
+{% block meta_description %}
+<meta name="description" content="Invoxa is FBR e-invoicing software for Pakistan: create, validate and submit sales tax invoices via PRAL/FBR integration. Rs 9,000 to start." />
+{% endblock %}
+{% block og_description %}Invoxa is FBR e-invoicing software for Pakistan: create, validate and submit sales tax invoices via PRAL/FBR integration. Rs 9,000 to start.{% endblock %}
+{% block twitter_description %}Invoxa is FBR e-invoicing software for Pakistan: create, validate and submit sales tax invoices via PRAL/FBR integration. Rs 9,000 to start.{% endblock %}
+{% block extra_head %}<script type="application/ld+json">{{ seo_jsonld_faq }}</script>{% endblock %}
+{% block body_class %}public-layout landing-v2{% endblock %}
+
+{% block header %}
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-slate-50/80 backdrop-blur-md">
+  <div class="mx-auto flex h-14 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <a href="{% url 'accounts:landing' %}" class="flex shrink-0 items-center gap-2.5" aria-label="Invoxa home">
+      <img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+    </a>
+
+    <nav class="hidden items-center gap-6 lg:flex" aria-label="Landing navigation">
+      <a href="#product" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Product</a>
+      <a href="#features" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Features</a>
+      <a href="#multi-tenant" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Multi-Tenant</a>
+      <a href="#security" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Security</a>
+      <a href="#pricing" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Pricing</a>
+      <a href="#faq" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">FAQ</a>
+      <a href="{% url 'guides:list' %}" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Guides</a>
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-3">
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'accounts:dashboard' %}" class="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-xl text-sm font-medium transition-colors">Open Dashboard</a>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="hidden px-4 py-2 rounded-xl text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 sm:inline-flex">Log In</a>
+      <a href="{% url 'accounts:register' %}" class="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-xl text-sm font-medium transition-colors">Get Started</a>
+      {% endif %}
+      <button type="button" id="landing-menu-toggle" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 lg:hidden" aria-label="Toggle menu" aria-expanded="false" aria-controls="landing-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav id="landing-menu" class="hidden border-t border-slate-200 bg-slate-50 px-4 py-2 lg:hidden" aria-label="Landing navigation mobile">
+    <div class="flex flex-col gap-1">
+      <a href="#product" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Product</a>
+      <a href="#features" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Features</a>
+      <a href="#multi-tenant" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Multi-Tenant</a>
+      <a href="#security" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Security</a>
+      <a href="#pricing" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Pricing</a>
+      <a href="#faq" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">FAQ</a>
+      <a href="{% url 'guides:list' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Guides</a>
+      {% if not request.user.is_authenticated %}
+      <a href="{% url 'accounts:login' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white sm:hidden">Log In</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>
+{% endblock %}
+
+{% block page_content %}
+<main class="bg-slate-50 font-sans text-slate-900" role="main">
+  <div id="landing-scroll-progress" class="landing-scroll-progress" aria-hidden="true"></div>
+
+  <!-- ============ HERO ============ -->
+  <section id="product" class="landing-hero reveal mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+    <div class="grid items-center gap-14 lg:grid-cols-2">
+      <div>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">
+          <span aria-hidden="true"></span> Multi-Tenant FBR e-Invoicing Platform
+        </span>
+        <h1 class="landing-h1 mt-5 text-4xl text-slate-900 sm:text-5xl lg:text-[3.4rem]">
+          Automate your <span class="landing-accent whitespace-nowrap">FBR e-invoicing</span> workflow.
+        </h1>
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-slate-500 sm:text-lg">
+          Connect your business, validate sales invoices, and submit directly to FBR — all from one <b>secure</b>, <b>Multi-Business</b> workspace.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href="{% url 'accounts:register' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-slate-800 hover:shadow-lg">
+            Get Started
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="#how-it-works" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-all duration-200 hover:scale-[1.03] hover:bg-slate-100 hover:shadow-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-brand" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            See how it works
+          </a>
+        </div>
+        <ul class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
+          <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Multi-tenant ready</li>
+          <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Direct FBR API Sync</li>
+          <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>SOC-2 Type II Certified</li>
+        </ul>
+      </div>
+
+      <!-- Static dashboard preview — single centered image, no carousel -->
+      <div class="flex justify-center">
+        <div class="hero-frame w-full max-w-xl">
+          <figure class="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl ring-1 ring-slate-900/5">
+            <img src="{% static 'img/dashboard-preview.webp' %}" alt="Invoxa dashboard showing invoice metrics, FBR sandbox environment status, quick actions, and recent activity" width="1259" height="886" fetchpriority="high" class="block h-auto w-full" />
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRUST STRIP ============ -->
+  <section class="border-y border-slate-200 bg-white">
+    <div class="mx-auto grid w-full max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-brand" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+        <span class="text-sm font-semibold text-slate-700">Direct FBR API Connection</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-brand" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        <span class="text-sm font-semibold text-slate-700">Multi-Business Isolated Workspaces</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-brand" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="text-sm font-semibold text-slate-700">Instant Validation</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-brand" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span class="text-sm font-semibold text-slate-700">End-to-End Encryption</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRODUCT SHOWCASE ============ -->
+  <section class="relative overflow-hidden border-b border-slate-200 bg-white">
+    <div class="pointer-events-none absolute inset-x-0 top-0 mx-auto h-72 max-w-4xl rounded-full bg-brand/10 blur-3xl" aria-hidden="true"></div>
+    <div class="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-emerald-400"><u>Product Preview</u></span>
+        <h2 class="mt-4 landing-h2 text-3xl text-slate-900 sm:text-4xl">Workspace That meet Your Standards.</h2>
+        <p class="mt-4 text-base leading-relaxed text-slate-500">A preview of the Invoxa dashboard — invoice metrics, FBR environment status, and submission activity in one calm workspace. Figures shown are illustrative sample data.</p>
+      </div>
+
+      <div class="relative mx-auto mt-12 max-w-5xl">
+        <div class="absolute -inset-3 rounded-[1.75rem] bg-gradient-to-b from-brand/15 via-brand/5 to-transparent blur-xl" aria-hidden="true"></div>
+
+        <figure class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl ring-1 ring-slate-900/5">
+          <div class="relative flex items-center justify-center border-b border-slate-200 bg-slate-50 px-4 py-3">
+            <div class="absolute left-4 flex items-center gap-1.5" aria-hidden="true">
+              <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+              <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+              <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Invoxa.Codinglayers.tech/dashboard
+            </span>
+          </div>
+          <img src="{% static 'img/create-invoice-preview.webp' %}" alt="Invoxa Create Invoice screen showing buyer details, invoice fields, and line item entry with FBR validation actions" width="1264" height="888" loading="lazy" class="block h-auto w-full" />
+        </figure>
+
+        <div class="absolute -left-8 top-20 hidden -rotate-2 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-lg lg:flex">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+          </span>
+          <span>
+            <span class="block text-xs font-bold text-slate-900">FBR Validated</span>
+            <span class="block text-[11px] text-slate-500">INV-10294 accepted</span>
+          </span>
+        </div>
+
+        <div class="absolute -right-8 bottom-24 hidden rotate-2 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-lg lg:flex">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-amber-50 text-amber-600" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          </span>
+          <span>
+            <span class="block text-xs font-bold text-slate-900">Sandbox Mode</span>
+            <span class="block text-[11px] text-slate-500">Safe test environment</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES BENTO ============ -->
+  <section id="features" class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="landing-h2 text-3xl text-slate-900 sm:text-4xl">Everything you need for seamless FBR compliance.</h2>
+      <p class="mt-4 text-base leading-relaxed text-slate-500">Built specifically to bridge the gap between your enterprise system and government endpoints.</p>
+    </div>
+    <div data-stagger class="mt-12 grid gap-5 md:grid-cols-3">
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal md:col-span-2">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        </span>
+        <h3 class="landing-h3 mt-4 text-lg text-slate-900">Multi-Tenant Architecture</h3>
+        <p class="mt-2 text-sm leading-relaxed text-slate-500">Independent configuration, API keys, and workspace separation for each business entity.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Per-company tokens</span>
+          <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Isolated data</span>
+          <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Sandbox &amp; Production</span>
+        </div>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
+        </span>
+        <h3 class="landing-h3 mt-4 text-lg text-slate-900">Automated Validation</h3>
+        <p class="mt-2 text-sm leading-relaxed text-slate-500">Catch tax calculation and schema errors before transmitting payload to FBR.</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+        <h3 class="landing-h3 mt-4 text-lg text-slate-900">Live Sync &amp; Webhooks</h3>
+        <p class="mt-2 text-sm leading-relaxed text-slate-500">Real-time feedback and event triggers whenever an invoice status changes.</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal md:col-span-2">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </span>
+        <h3 class="landing-h3 mt-4 text-lg text-slate-900">Submission History &amp; Audit Logs</h3>
+        <p class="mt-2 text-sm leading-relaxed text-slate-500">Complete chronological logs of every transmission for compliance reporting.</p>
+        <div class="mt-5 space-y-2">
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 text-xs"><span class="font-mono font-semibold text-slate-700">INV-10294 → FBR</span><span class="text-slate-500">200 OK · 14:02</span><span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">Accepted</span></div>
+          <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 text-xs"><span class="font-mono font-semibold text-slate-700">INV-10293 → FBR</span><span class="text-slate-500">200 OK · 13:47</span><span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">Accepted</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how-it-works" class="reveal border-y border-slate-200 bg-white">
+    <div class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 class="landing-h2 text-3xl text-slate-900 sm:text-4xl">From signup to submission in four steps.</h2>
+      </div>
+      <div id="steps-track" class="relative mt-12">
+        <span class="steps-line steps-line-h" aria-hidden="true"><span class="steps-line-fill"></span></span>
+        <span class="steps-line steps-line-v" aria-hidden="true"><span class="steps-line-fill"></span></span>
+        <ol class="grid gap-10 md:grid-cols-4 md:gap-6">
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num font-sans text-4xl font-extrabold tracking-tight">01</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Connect Workspace</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Set up your company profile and tenant settings.</p>
+          </li>
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num font-sans text-4xl font-extrabold tracking-tight">02</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Configure FBR API</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Enter client keys and credentials securely.</p>
+          </li>
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num font-sans text-4xl font-extrabold tracking-tight">03</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Generate &amp; Validate</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Create or ingest invoices via API or bulk upload.</p>
+          </li>
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num font-sans text-4xl font-extrabold tracking-tight">04</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Direct Submission</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Stream directly to FBR with instant digital signature verification.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MULTI-TENANT SHOWCASE ============ -->
+  <section id="multi-tenant" class="reveal bg-slate-900">
+    <div class="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
+      <div>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-emerald-400">Multi-Tenant Advantage</span>
+        <h2 class="mt-5 landing-h2 text-3xl text-white sm:text-4xl">One roof for every business you serve.</h2>
+        <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-400">Tax consultants, enterprise groups, and software vendors manage multiple business clients side by side — without data ever crossing tenant boundaries.</p>
+        <ul class="mt-8 space-y-4">
+          <li class="flex items-start gap-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="text-sm font-semibold text-white">Isolated Client Data <span class="block font-normal text-slate-400">Each tenant's invoices and buyers stay strictly private.</span></span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="text-sm font-semibold text-white">Custom API Keys per Tenant <span class="block font-normal text-slate-400">Every company connects with its own FBR credentials.</span></span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="text-sm font-semibold text-white">Unified Billing <span class="block font-normal text-slate-400">One invoice for your whole portfolio of workspaces.</span></span>
+          </li>
+          <li class="flex items-start gap-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="text-sm font-semibold text-white">Granular User Permissions <span class="block font-normal text-slate-400">Control exactly who can create, validate, or submit.</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="space-y-4">
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-sm font-semibold text-white"><span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>Acme Pvt Ltd</span>
+            <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">Production</span>
+          </div>
+          <p class="mt-3 text-xs text-slate-400">4,208 invoices · own FBR token · 6 users</p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-sm font-semibold text-white"><span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>Hashmat Textiles</span>
+            <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">Sandbox</span>
+          </div>
+          <p class="mt-3 text-xs text-slate-400">312 invoices · own FBR token · 2 users</p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-sm font-semibold text-white"><span class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>Walker Chemical</span>
+            <span class="rounded-full bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">Onboarding</span>
+          </div>
+          <p class="mt-3 text-xs text-slate-400">0 invoices · token pending · 1 user</p>
+        </div>
+        <p class="pt-1 text-center text-[10px] font-bold uppercase tracking-widest text-slate-500">Example workspaces · Illustrative data</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECURITY ============ -->
+  <section id="security" class="reveal mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <div class="mx-auto max-w-2xl text-center">
+      <span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-light text-emerald-700" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      </span>
+      <h2 class="mt-5 landing-h2 text-3xl text-slate-900 sm:text-4xl">Security &amp; compliance by default.</h2>
+      <p class="mt-4 text-base leading-relaxed text-slate-500">Your tax data is handled with the same rigor FBR expects from you.</p>
+    </div>
+    <div data-stagger class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-brand" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+        <h3 class="landing-h3 mt-3 text-base text-slate-900">Data Isolation</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-500">Tenant-scoped records keep every company's data separate.</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-brand" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <h3 class="landing-h3 mt-3 text-base text-slate-900">TLS 1.3 Encryption</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-500">Every request is encrypted in transit with modern TLS.</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-brand" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
+        <h3 class="landing-h3 mt-3 text-base text-slate-900">Encrypted Credentials at Rest</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-500">FBR API tokens are never exposed to the browser or logs.</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg reveal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-brand" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        <h3 class="landing-h3 mt-3 text-base text-slate-900">Automated Backup</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-slate-500">Continuous backups keep your submission history safe.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ PRICING (3D card, home page only) ============ -->
+  {% include "partials/pricing_section.html" %}
+
+  <!-- ============ FAQ (mirrors the FAQPage JSON-LD in <head>) ============ -->
+  <section id="faq" class="reveal border-t border-slate-200 bg-white">
+    <div class="mx-auto w-full max-w-3xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div class="text-center">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">FAQ</span>
+        <h2 class="mt-4 landing-h2 text-3xl text-slate-900 sm:text-4xl">Frequently asked questions</h2>
+        <p class="mt-4 text-base leading-relaxed text-slate-500">Everything businesses ask us about FBR digital invoicing before switching to Invoxa.</p>
+      </div>
+      <div class="mt-10 space-y-4">
+        {% for item in faq_items %}
+        <details class="group rounded-2xl border border-slate-200/80 bg-slate-50 p-5 open:bg-white open:shadow-sm">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-slate-900">
+            <h3 class="landing-h3 text-base">{{ item.question }}</h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-180" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600">{{ item.answer }}</p>
+        </details>
+        {% endfor %}
+      </div>
+      <p class="mt-8 text-center text-sm text-slate-500">
+        Still have a question? Read our <a class="font-semibold text-emerald-700 hover:underline" href="{% url 'guides:list' %}">guides</a> or write to <a class="font-semibold text-emerald-700 hover:underline" href="mailto:support@invoxa.codinglayers.tech">support@invoxa.codinglayers.tech</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section id="get-started" class="reveal mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8 lg:pb-24">
+    <div class="mx-auto max-w-3xl rounded-2xl border border-brand/40 bg-brand-light px-6 py-14 text-center shadow-[0_0_60px_-15px_rgba(16,185,142,0.35)] sm:px-14">
+      <h2 class="landing-h2 text-3xl text-slate-900 sm:text-4xl">Ready to simplify your FBR e-invoicing?</h2>
+      <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600">Set up your workspace and automate your tax reporting from day one.</p>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <a href="{% url 'accounts:register' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-slate-800 hover:shadow-lg">
+          Get Started Free
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <a href="mailto:support@invoxa.codinglayers.tech" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-100">Schedule Demo</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
+      <div>
+        <a href="{% url 'accounts:landing' %}" class="flex items-center gap-2.5" aria-label="Invoxa home">
+          <img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+        </a>
+        <p class="mt-4 max-w-xs text-sm leading-relaxed text-slate-500">The multi-tenant workspace for FBR digital invoicing — validate, submit, and audit with confidence.</p>
+      </div>
+      <nav aria-label="Product links">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Product</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+          <li><a class="transition-colors hover:text-slate-900" href="#features">Features</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="#multi-tenant">Multi-Tenant</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="#security">Security</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="#pricing">Pricing</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Documentation links">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Documentation</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+          <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:setup_guide' %}">Setup Guide</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="#product">API Overview</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="#security">Compliance Status</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Company links">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Company</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+          <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:login' %}">Sign in</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:register' %}">Create account</a></li>
+          <li><a class="transition-colors hover:text-slate-900" href="mailto:support@invoxa.codinglayers.tech">Contact us</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="border-t border-slate-200">
+      <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 sm:px-6 lg:px-8">
+        <span>© 2026 Invoxa built by <b><a href="https://github.com/semicolonmyth/">Abdullah Hashmi</a></b>. All rights reserved.</span>
+        <span>Built for FBR <b>digital invoicing</b> compliance.</span>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script>
+  (function () {
+    /* Marks JS availability so reveal-hidden content never strands no-JS users. */
+    document.documentElement.classList.add("landing-js");
+
+    var toggle = document.getElementById("landing-menu-toggle");
+    var menu = document.getElementById("landing-menu");
+    if (toggle && menu) {
+      toggle.addEventListener("click", function () {
+        var open = menu.classList.toggle("hidden") === false;
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      menu.addEventListener("click", function (e) {
+        if (e.target.closest("a")) {
+          menu.classList.add("hidden");
+          toggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var hasIO = "IntersectionObserver" in window;
+
+    /* Scroll progress meter fixed under the sticky nav. */
+    var progressBar = document.getElementById("landing-scroll-progress");
+    function updateProgressBar() {
+      if (!progressBar) { return; }
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var p = max > 0 ? window.scrollY / max : 0;
+      progressBar.style.transform = "scaleX(" + Math.min(1, Math.max(0, p)).toFixed(4) + ")";
+    }
+
+    /* Scroll-triggered reveals. JS hides each .reveal element itself and
+       reveals it on viewport entry; items inside [data-stagger] groups enter
+       ~80ms after the previous one. A scroll check plus fallback timeouts
+       guarantee nothing can stay hidden, and after the reveal finishes the
+       classes are removed so each card's own hover transition takes over. */
+    var reveals = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+    var pendingReveals = [];
+
+    function showElement(el) {
+      if (!el.classList.contains("reveal-hidden")) { return; }
+      el.classList.add("reveal-visible");
+      var index = pendingReveals.indexOf(el);
+      if (index > -1) { pendingReveals.splice(index, 1); }
+      var delay = parseFloat(el.style.transitionDelay) || 0;
+      setTimeout(function () {
+        el.classList.remove("reveal-hidden", "reveal-visible", "reveal-anim");
+        el.style.transitionDelay = "";
+      }, 900 + delay);
+    }
+
+    function revealVisibleNow() {
+      var vh = window.innerHeight;
+      pendingReveals.slice().forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.92 && rect.bottom > 0) { showElement(el); }
+      });
+    }
+
+    if (!reduceMotion && hasIO) {
+      Array.prototype.slice.call(document.querySelectorAll("[data-stagger]")).forEach(function (group) {
+        Array.prototype.slice.call(group.querySelectorAll(".reveal")).forEach(function (el, i) {
+          el.style.transitionDelay = i * 80 + "ms";
+        });
+      });
+      reveals.forEach(function (el) {
+        el.classList.add("reveal-anim", "reveal-hidden");
+        pendingReveals.push(el);
+      });
+      var revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) { return; }
+          revealObserver.unobserve(entry.target);
+          showElement(entry.target);
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach(function (el) { revealObserver.observe(el); });
+      /* Fail-safes in case observer entries are missed or delayed. */
+      setTimeout(revealVisibleNow, 600);
+      setTimeout(revealVisibleNow, 2500);
+    }
+
+    /* Steps connector: the line and the highlighted numbers track real
+       scroll progress through the section instead of a fixed state. */
+    var stepsTrack = document.getElementById("steps-track");
+    var steps = stepsTrack ? Array.prototype.slice.call(stepsTrack.querySelectorAll(".step")) : [];
+    function updateSteps() {
+      if (!stepsTrack) { return; }
+      var p;
+      if (reduceMotion) {
+        p = 1;
+      } else {
+        var rect = stepsTrack.getBoundingClientRect();
+        var vh = window.innerHeight;
+        var start = vh * 0.85;
+        var end = vh * 0.4;
+        p = (start - rect.top) / (rect.height + start - end);
+        p = Math.min(1, Math.max(0, p));
+      }
+      stepsTrack.style.setProperty("--steps-progress", p.toFixed(4));
+      steps.forEach(function (li, i) {
+        li.classList.toggle("is-active", p >= (i + 0.6) / steps.length);
+      });
+    }
+
+    function onScroll() {
+      updateProgressBar();
+      updateSteps();
+      if (pendingReveals.length) { revealVisibleNow(); }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+  })();
+</script>
+
+{% include "partials/whatsapp_float.html" %}
+{% endblock %}

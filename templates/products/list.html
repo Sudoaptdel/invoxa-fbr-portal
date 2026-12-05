@@ -1,0 +1,96 @@
+{% extends "base.html" %} {% block title %}Products | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Products</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>Products</h1>
+    <p class="muted">
+      Reusable item details for faster, more consistent invoice lines.
+    </p>
+  </div>
+  <a class="button button-primary" href="{% url 'products:create' %}"
+    >Add product <span>-></span></a
+  >
+</section>
+<section class="list-panel">
+  <form class="search-form" method="get">
+    <input
+      name="q"
+      value="{{ query }}"
+      placeholder="Search item code or name"
+    /><button class="button" type="submit">Search</button>
+  </form>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Type</th>
+          <th>HS code</th>
+          <th>UoM</th>
+          <th>Sale price</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in page %}
+        <tr>
+          <td>
+            <strong>{{ product.item_code }}</strong
+            ><small>{{ product.item_name }}</small>
+          </td>
+          <td>{{ product.item_type }}</td>
+          <td>{{ product.hs_code }}</td>
+          <td>{{ product.uom }}</td>
+          <td>PKR {{ product.sale_price }}</td>
+          <td>
+            <span class="status-badge">
+              {% if product.is_active %} Active {% else %} Inactive {% endif %}
+            </span>
+          </td>
+          <td>
+            <span class="inline-flex items-center gap-2">
+              <a
+                class="table-action"
+                href="{% url 'products:update' product.pk %}"
+                title="Edit"
+                aria-label="Edit {{ product.item_name }}"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+              </a>
+              <a
+                class="table-action danger"
+                href="{% url 'products:delete' product.pk %}"
+                title="Delete"
+                aria-label="Delete {{ product.item_name }}"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </a>
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No products yet.</strong>
+    <p>Add an item master record to prefill future invoice lines.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

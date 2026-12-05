@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% comment %}
+  VIDEO GUIDE POST — /guides/<slug>/ rendered from guides/video_posts.py.
+
+  Every word, chapter, step and FAQ on this page comes from that one data
+  structure, and the JSON-LD in the head is generated from the same objects, so
+  the visible page and the structured data cannot disagree. Adding the next
+  video post means copying one block in video_posts.py — see guides/README.md.
+
+  Section map (search for the ===== markers below):
+    ===== 1. ARTICLE HEAD =====   breadcrumb, badge, H1, intro, meta row
+    ===== 2. PLAYER =====         click-to-load video component (partial)
+    ===== 3. WHAT YOU'LL LEARN == chapters that seek/scroll the video
+    ===== 4. ARTICLE BODY =====   before-you-start + three numbered steps + tips
+    ===== 5. TRANSCRIPT =====     collapsible summary search engines can read
+    ===== 6. FAQ =====            <details> accordion, mirrors FAQPage schema
+    ===== 7. CTA =====            get-started + WhatsApp band
+    ===== 8. RELATED =====        other guides
+{% endcomment %}
+
+{% block title %}{{ post.title_tag }}{% endblock %}
+
+{% block meta_description %}
+<meta name="description" content="{{ post.meta_description }}" />
+{% endblock %}
+
+{% block meta_robots %}
+<meta name="robots" content="index, follow" />
+{% endblock %}
+
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ post.title_tag }}{% endblock %}
+{% block og_description %}{{ post.meta_description }}{% endblock %}
+{% block og_image %}{{ seo_site_url }}{% static post.og_image %}{% endblock %}
+{% block twitter_title %}{{ post.title_tag }}{% endblock %}
+{% block twitter_description %}{{ post.meta_description }}{% endblock %}
+{% block twitter_image %}{{ seo_site_url }}{% static post.og_image %}{% endblock %}
+
+{% block jsonld %}
+{{ block.super }}
+<script type="application/ld+json">{{ guide_jsonld }}</script>
+{% endblock %}
+
+{% block body_class %}public-layout vg-page{% endblock %}
+
+{% block header %}{% include "partials/public_nav.html" with active_nav='guides' nav_container='max-w-5xl' %}{% endblock %}
+
+{% block extra_head %}
+{# The Drive player lives on another origin: resolve + connect it early so the facade still feels instant when clicked. #}
+<link rel="preconnect" href="https://drive.google.com" crossorigin />
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+<link rel="dns-prefetch" href="https://drive.google.com" />
+{% if video_source == 'self' %}
+<link rel="preload" href="{{ post.self_src }}" as="video" type="video/mp4" />
+<meta property="og:video" content="{{ seo_site_url }}{{ post.self_src }}" />
+<meta property="og:video:type" content="video/mp4" />
+{% endif %}
+<script src="{% static 'js/guides_video.js' %}" defer></script>
+<style>
+/* ==========================================================================
+   PAGE LAYER — scoped under .vg-page so no other page is touched. Colours,
+   spacing and typography come from the site's own Tailwind utilities; only the
+   reveal / hover-lift / accordion behaviour lives here. The player itself is
+   styled as a component in static/css/app.css (.vg-* block).
+   ========================================================================== */
+html:has(body.vg-page) { scroll-behavior: smooth; }
+/* app.css sets `h2 { font-family: Georgia, serif }` and .landing-h3 (unlike
+   .landing-h1 / .landing-h2) carries no font family, so section headings inherit
+   the serif. This page is all sans, matching the marketing headings; scoped to
+   .vg-page so no other page changes. Same stack as tailwind.config.js. */
+.vg-page h2, .vg-page h3 { font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+/* Anchored sections must clear the sticky 56px nav so nothing hides under it. */
+.vg-page .vg-anchor { scroll-margin-top: 5.5rem; }
+.vg-page a:focus-visible,
+.vg-page button:focus-visible,
+.vg-page summary:focus-visible {
+  outline: 2px solid #10b98e;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* ---------- Step / info cards: subtle 3D lift on hover ---------- */
+.vg-page .vg-tilt { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+@media (hover: hover) and (min-width: 768px) {
+  .vg-page .vg-tilt:hover {
+    transform: perspective(760px) rotateX(3deg) rotateY(-2deg) translateY(-6px);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 30px 52px -24px rgba(15, 23, 42, 0.26);
+  }
+}
+
+/* ---------- Chapter rows ---------- */
+.vg-page .vg-chapter {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+  border-radius: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.vg-page .vg-chapter:hover { background: #f1f5f9; transform: translateX(2px); }
+.vg-page .vg-chapter-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid rgba(16, 185, 142, 0.2);
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* ---------- Headline ---------- */
+/* Two overrides, both needed:
+   1. app.css has a legacy element rule `h1 { max-width: 11ch }`, which caps any
+      heading at ~11 characters per line — with this ~100-character post title
+      that means a ten-line column. Element selectors lose to Tailwind
+      utilities, so `max-w-none` here is what actually frees it.
+   2. The title is long, so it sits smaller than the landing hero and gets more
+      leading than .landing-h1's 1.06, otherwise the wrapping gradient phrase
+      crowds and its descenders clip. */
+.vg-page .vg-title { font-size: 1.65rem; line-height: 1.24; text-wrap: pretty; }
+@media (min-width: 640px) { .vg-page .vg-title { font-size: 1.95rem; } }
+@media (min-width: 1024px) { .vg-page .vg-title { font-size: 2.3rem; line-height: 1.18; } }
+
+/* ---------- FAQ accordion ---------- */
+.vg-page .vg-faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.vg-page .vg-faq summary::-webkit-details-marker { display: none; }
+.vg-page .vg-faq-panel { overflow: hidden; }
+.vg-page .vg-faq-chevron { transition: transform 0.25s ease; }
+.vg-page .vg-faq[open] .vg-faq-chevron { transform: rotate(180deg); }
+
+/* ---------- Scroll reveals (JS adds the hidden state, never the reverse) ---------- */
+html.vg-js .vg-page .vg-reveal-anim { transition: opacity 0.7s ease, transform 0.7s ease; }
+html.vg-js .vg-page .vg-reveal-hidden { opacity: 0; transform: translateY(20px); }
+html.vg-js .vg-page .vg-reveal-anim.vg-reveal-visible { opacity: 1; transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.vg-page) { scroll-behavior: auto; }
+  .vg-page .vg-tilt,
+  .vg-page .vg-chapter,
+  .vg-page .vg-faq-chevron { transition: none; }
+  .vg-page .vg-tilt:hover { transform: none; }
+  .vg-page .vg-chapter:hover { transform: none; }
+  html.vg-js .vg-page .vg-reveal-anim { transition: none; }
+  html.vg-js .vg-page .vg-reveal-hidden { opacity: 1; transform: none; }
+}
+</style>
+{% endblock %}
+
+{% block page_content %}
+<main class="bg-slate-50 font-sans text-slate-900" role="main">
+
+  <!-- ============================ ===== 1. ARTICLE HEAD ===== ============================ -->
+  <section class="relative overflow-hidden border-b border-slate-200 bg-white">
+    <div class="pointer-events-none absolute inset-x-0 top-0 mx-auto h-72 max-w-4xl rounded-full bg-brand/10 blur-3xl" aria-hidden="true"></div>
+    <div class="relative mx-auto w-full max-w-3xl px-4 pb-10 pt-10 sm:px-6 lg:px-8 lg:pt-14">
+
+      <nav aria-label="Breadcrumb">
+        <ol class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500">
+          <li>
+            <a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}">Home</a>
+          </li>
+          <li aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 text-slate-300"><path d="m9 18 6-6-6-6"/></svg></li>
+          <li>
+            <a class="transition-colors hover:text-slate-900" href="{% url 'guides:list' %}">Guides</a>
+          </li>
+          <li aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 text-slate-300"><path d="m9 18 6-6-6-6"/></svg></li>
+          <li class="max-w-[16rem] truncate text-slate-700" aria-current="page">{{ post.crumb }}</li>
+        </ol>
+      </nav>
+
+      <span class="vg-reveal mt-6 inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><polygon points="23 7 13.5 12.5 23 18 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        {{ post.badge }}
+      </span>
+
+      <h1 class="landing-h1 vg-title vg-reveal mt-5 max-w-none text-slate-900">
+        {{ post.h1_before }}<span class="landing-accent">{{ post.accent_phrase }}</span>{{ post.h1_after }}
+      </h1>
+
+      {% for paragraph in post.intro %}
+      <p class="vg-reveal mt-5 text-base leading-relaxed text-slate-500 sm:text-lg">{{ paragraph }}</p>
+      {% endfor %}
+
+      <div class="vg-reveal mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-5 text-xs font-medium text-slate-500">
+        <span class="flex items-center gap-1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 2v4"/></svg>
+          Updated <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j M Y" }}</time>
+        </span>
+        <span class="flex items-center gap-1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {{ post.read_time }}
+        </span>
+        <span class="flex items-center gap-1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          {{ post.author }}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ ===== 2. PLAYER ===== ============================ -->
+  <section class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12" aria-labelledby="video-heading">
+    <h2 id="video-heading" class="sr-only">Invoxa tutorial video</h2>
+    <div class="vg-reveal">
+      {% include "partials/video_player.html" with video=player %}
+    </div>
+  </section>
+
+  <!-- ====================== ===== 3. WHAT YOU'LL LEARN ===== ====================== -->
+  <section class="mx-auto w-full max-w-5xl px-4 pb-4 sm:px-6 lg:px-8" aria-labelledby="learn-heading">
+    <div class="vg-tilt vg-reveal rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-9">
+      <h2 id="learn-heading" class="landing-h3 text-xl text-slate-900">What you'll learn</h2>
+      <p class="mt-2 text-sm leading-relaxed text-slate-500">
+        {% if video_source == 'self' %}
+        Pick a chapter to jump straight to that part of the video.
+        {% else %}
+        Pick a chapter to jump to that part of the written guide, or watch the video from the start.
+        {% endif %}
+      </p>
+      <ul class="mt-5 grid gap-2 sm:grid-cols-3" role="list">
+        {% for chapter in post.what_you_learn %}
+        <li>
+          <a class="vg-chapter" href="{{ chapter.anchor }}"
+             data-vg-chapter
+             {% if video_source == 'self' %}data-vg-seek="{{ chapter.seconds }}"{% endif %}>
+            <span class="vg-chapter-time">{{ chapter.time }}</span>
+            <span class="text-sm font-semibold text-slate-800">{{ chapter.label }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================== ===== 4. ARTICLE BODY ===== ========================= -->
+  <section class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16" aria-labelledby="before-you-start">
+    <div class="vg-reveal rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
+      <h2 id="before-you-start" class="landing-h3 text-lg text-slate-900">Before you start</h2>
+      <ul class="mt-4 space-y-3 text-sm leading-relaxed text-slate-600" role="list">
+        {% for note in post.before_you_start %}
+        <li class="flex gap-2.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mt-1 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>
+            {{ note.text }}
+            {% if note.link_label %}
+            — <a class="font-semibold text-emerald-700 hover:underline" href="{{ note.link_href }}">{{ note.link_label }}</a>.
+            {% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div data-stagger class="mt-10 space-y-6">
+      {% for step in post.steps %}
+      <article class="vg-tilt vg-reveal vg-anchor rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-8" id="{{ step.anchor }}" aria-labelledby="{{ step.anchor }}-heading">
+        <div class="flex items-start gap-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-light text-sm font-extrabold text-emerald-700" aria-hidden="true">{{ step.number }}</span>
+          <div>
+            <h2 id="{{ step.anchor }}-heading" class="landing-h3 text-xl text-slate-900">{{ step.heading }}</h2>
+            {% for paragraph in step.paragraphs %}
+            <p class="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">{{ paragraph }}</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if step.fields %}
+        <div class="mt-6 rounded-xl border border-slate-200/80 bg-slate-50 p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">What you fill in</p>
+          <ul class="mt-3 grid gap-2 text-sm text-slate-600 sm:grid-cols-2" role="list">
+            {% for field in step.fields %}
+            <li class="flex items-start gap-2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              {{ field }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if step.note %}
+        <p class="mt-5 border-l-2 border-brand pl-4 text-sm leading-relaxed text-slate-500">{{ step.note }}</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="vg-reveal mt-10 rounded-2xl border border-emerald-100 bg-brand-light p-7">
+      <h2 class="landing-h3 flex items-center gap-2 text-lg text-slate-900">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-emerald-700" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2Z"/></svg>
+        Tips that save a rejection
+      </h2>
+      <ul class="mt-4 space-y-3 text-sm leading-relaxed text-slate-700" role="list">
+        {% for tip in post.tips %}
+        <li class="flex gap-2.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mt-1 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          {{ tip }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========================= ===== 5. TRANSCRIPT ===== ========================== -->
+  <section class="mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6 lg:px-8" aria-labelledby="transcript-heading">
+    <details class="vg-faq vg-reveal rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7" data-vg-faq>
+      <summary class="flex items-center justify-between gap-4">
+        <span id="transcript-heading" class="landing-h3 text-base text-slate-900 sm:text-lg">Video summary / transcript</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="vg-faq-chevron h-4 w-4 shrink-0 text-slate-400" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="vg-faq-panel" data-vg-faq-panel>
+        <ol class="mt-4 space-y-3 text-sm leading-relaxed text-slate-600" role="list">
+          {% for line in post.transcript %}
+          <li>{{ line }}</li>
+          {% endfor %}
+        </ol>
+        <p class="mt-4 text-xs text-slate-400">
+          A written summary of what the video covers, for reading and for search engines.
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============================ ===== 6. FAQ ===== ============================== -->
+  <section class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16" aria-labelledby="faq-heading">
+    <h2 id="faq-heading" class="landing-h2 vg-reveal text-3xl text-slate-900 sm:text-4xl">Frequently asked questions</h2>
+    <p class="vg-reveal mt-3 text-base leading-relaxed text-slate-500">
+      Quick answers about creating FBR invoices in Invoxa.
+    </p>
+    <div data-stagger class="mt-7 space-y-3">
+      {% for item in post.faqs %}
+      <details class="vg-faq vg-reveal rounded-2xl border border-slate-200/80 bg-white px-6 py-5 shadow-sm" data-vg-faq>
+        <summary>
+          <span class="landing-h3 block pr-4 text-base text-slate-900">{{ item.question }}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="vg-faq-chevron h-4 w-4 shrink-0 text-slate-400" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="vg-faq-panel" data-vg-faq-panel>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600">{{ item.answer }}</p>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ============================ ===== 7. CTA ===== ============================== -->
+  <section class="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6 lg:px-8" aria-labelledby="cta-heading">
+    <div class="vg-reveal rounded-2xl border border-brand/40 bg-brand-light px-6 py-12 text-center shadow-[0_0_60px_-15px_rgba(16,185,142,0.35)] sm:px-12">
+      <h2 id="cta-heading" class="landing-h2 text-2xl text-slate-900 sm:text-3xl">Need your Invoxa account?</h2>
+      <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
+        We set it up for you — message us and you can be invoicing on FBR within a day or two.
+      </p>
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <a href="{% url 'accounts:setup_guide' %}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-slate-800 hover:shadow-lg">
+          Get started
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <a href="{{ whatsapp_href }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-all duration-200 hover:scale-[1.03] hover:bg-slate-100 hover:shadow-sm">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 text-brand" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.81 14.12c-.25.7-1.45 1.34-2.03 1.43-.51.08-1.17.11-1.89-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.13.63-.08.17-.2.73-.85.92-1.14.2-.3.39-.24.66-.15.27.1 1.71.81 2.01.95.29.15.49.22.56.34.07.12.07.7-.18 1.4z"/></svg>
+          Message us on WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================== ===== 8. RELATED ===== ============================ -->
+  {% if related_guides %}
+  <section class="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6 lg:px-8" aria-labelledby="related-heading">
+    <h2 id="related-heading" class="landing-h3 text-lg text-slate-900">Related guides</h2>
+    <div data-stagger class="mt-5 grid gap-4 sm:grid-cols-2">
+      {% for card in related_guides %}
+      <article class="vg-tilt vg-reveal flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        {% if card.is_video %}
+        <span class="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Video</span>
+        {% endif %}
+        <h3 class="landing-h3 mt-3 text-base text-slate-900">
+          <a class="transition-colors hover:text-emerald-700" href="{{ card.url }}">{{ card.title }}</a>
+        </h3>
+        <p class="mt-2 flex-1 text-sm leading-relaxed text-slate-500">{{ card.summary }}</p>
+        <a class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:text-emerald-800" href="{{ card.url }}">
+          {% if card.is_video %}Watch the guide{% else %}Read guide{% endif %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% include "partials/public_footer.html" %}
+  {% include "partials/whatsapp_float.html" with wa_href=whatsapp_href %}
+</main>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Sale Type Settings | Invoxa{% endblock %}
+{% block page_messages %}{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Sale Type</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<style>
+  .sale-switch { position: relative; display: inline-flex; flex-shrink: 0; width: 44px; height: 24px; }
+  .sale-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .sale-switch .sale-track { pointer-events: none; width: 44px; height: 24px; border-radius: 9999px; background: #d1d5db; transition: background .18s ease; }
+  .dark .sale-switch .sale-track { background: #4b5563; }
+  .sale-switch .sale-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 9999px; background: #fff; transition: transform .18s ease; }
+  .sale-switch input:checked + .sale-track { background: #16a34a; }
+  .sale-switch input:checked + .sale-track::after { transform: translateX(20px); }
+  .sale-switch input:focus-visible + .sale-track { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .sale-switch input:disabled + .sale-track { opacity: .55; cursor: not-allowed; }
+</style>
+
+<div class="mx-auto w-full max-w-[860px]">
+  <section class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="font-sans text-2xl font-extrabold tracking-tight text-gray-900 dark:text-night-text sm:text-3xl">Sale Type</h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-night-muted">Choose which FBR sale types are available when creating invoices.</p>
+      <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">These settings apply to all users of this company.</p>
+    </div>
+    {% if messages %}
+    <div role="status" class="text-sm font-semibold text-primary-700 dark:text-primary-300">
+      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <form method="post" class="mt-6 space-y-5">
+    {% csrf_token %}
+    <section class="rounded-card border border-gray-200 bg-white/90 p-5 shadow-card dark:border-night-border dark:bg-night-surface/90 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-bold text-gray-900 dark:text-night-text">Available sale types</h2>
+        <div class="flex gap-2">
+          <button type="button" id="sale-enable-all" class="text-xs font-bold text-link">Enable all</button>
+          <button type="button" id="sale-disable-all" class="text-xs font-bold text-link">Disable all</button>
+        </div>
+      </div>
+      <ul class="mt-4 divide-y divide-gray-100 dark:divide-night-border">
+        {% for sale_type, is_enabled in sale_types %}
+        <li class="flex items-center justify-between gap-4 py-4">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-semibold text-gray-900 dark:text-night-text">{{ sale_type.name }}</span>
+              {% if sale_type.default %}<span class="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">Default</span>{% endif %}
+              {% for scenario_id in sale_type.scenario_ids %}
+              <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-night-alt dark:text-night-muted">{{ scenario_id }}</span>
+              {% if scenario_id == "SN026" or scenario_id == "SN027" or scenario_id == "SN028" %}
+              <span class="text-[10px] text-gray-500 dark:text-night-muted">retailer-registered sellers only</span>
+              {% endif %}
+              {% endfor %}
+            </div>
+            <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">{{ sale_type.description }}</p>
+          </div>
+          <span class="sale-switch" aria-label="Enable {{ sale_type.name }}">
+            {% if sale_type.locked %}
+            <input type="hidden" name="enabled_sale_types" value="{{ sale_type.name }}">
+            <input type="checkbox" checked disabled aria-label="{{ sale_type.name }} is always enabled">
+            {% else %}
+            <input type="checkbox" name="enabled_sale_types" value="{{ sale_type.name }}" {% if is_enabled %}checked{% endif %}>
+            {% endif %}
+            <span class="sale-track" aria-hidden="true"></span>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <div class="flex justify-end">
+      <button type="submit" class="button button-primary">Save Sale Type Settings</button>
+    </div>
+  </form>
+</div>
+<script>
+(function () {
+  var toggles = Array.prototype.slice.call(
+    document.querySelectorAll('input[name="enabled_sale_types"]:not([type="hidden"])')
+  );
+  document.getElementById("sale-enable-all").addEventListener("click", function () {
+    toggles.forEach(function (toggle) { toggle.checked = true; });
+  });
+  document.getElementById("sale-disable-all").addEventListener("click", function () {
+    toggles.forEach(function (toggle) { toggle.checked = false; });
+  });
+})();
+</script>
+{% endblock %}

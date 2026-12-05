@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+{% block title %}Invoice Settings | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Invoice Settings</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block page_messages %}{% endblock %}
+{% block main_content %}
+<style>
+  /* iOS-style switches (page-local so no Tailwind rebuild is needed). */
+  .inv-switch { position: relative; display: inline-flex; flex-shrink: 0; width: 44px; height: 24px; }
+  .inv-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .inv-switch .inv-track {
+    pointer-events: none; width: 44px; height: 24px; border-radius: 9999px;
+    background: #d1d5db; transition: background .18s ease;
+  }
+  .dark .inv-switch .inv-track { background: #4b5563; }
+  .inv-switch .inv-track::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+    transition: transform .18s ease;
+  }
+  .inv-switch input:checked + .inv-track { background: #16a34a; }
+  .inv-switch input:checked + .inv-track::after { transform: translateX(20px); }
+  .inv-switch input:focus-visible + .inv-track { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .inv-switch input:disabled { cursor: not-allowed; }
+  .inv-switch input:disabled + .inv-track { opacity: .55; cursor: not-allowed; }
+  .inv-lock-badge { cursor: help; }
+  .inv-template-card { position: relative; }
+  .inv-template-card:has(> input:checked) .inv-card-body { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.25); }
+  .inv-popover { position: absolute; z-index: 60; top: 8px; left: 50%; transform: translateX(-4%); }
+  .inv-modal[hidden] { display: none; }
+</style>
+
+<div class="mx-auto w-full max-w-[860px]">
+  <section class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="font-sans text-2xl font-extrabold tracking-tight text-gray-900 dark:text-night-text sm:text-3xl">Invoice Settings</h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-night-muted">Choose the PDF layout used when invoices are downloaded and which fields print on it.</p>
+    </div>
+    {% if messages %}
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-3 py-1.5 text-xs font-bold text-primary-700 dark:border-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>
+      {% for message in messages %}{{ message }}{% endfor %}
+    </span>
+    {% endif %}
+  </section>
+
+  <form id="invoice-settings-form" method="post" novalidate class="mt-6 space-y-6">
+    {% csrf_token %}
+
+    <!-- ============ Template picker ============ -->
+    <section class="rounded-card border border-gray-200 bg-white/90 p-5 shadow-card backdrop-blur-sm dark:border-night-border dark:bg-night-surface/90 dark:shadow-none sm:p-7">
+      <h2 class="text-base font-bold text-gray-900 dark:text-night-text">Invoice Template</h2>
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-night-muted">Applied to every downloaded invoice PDF for this company. Hover a card for a quick preview, or open the full preview — both render the real template with dummy data and your current, unsaved field toggles.</p>
+      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label class="inv-template-card block cursor-pointer" data-template-card="template_1">
+          <input type="radio" name="invoice_template" value="template_1" class="sr-only" {% if company.invoice_template == 'template_1' %}checked{% endif %}>
+          <div class="inv-card-body h-full rounded-card-inner border-2 border-gray-200 p-4 transition dark:border-night-border">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-gray-900 dark:text-night-text">Template 1</span>
+              <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-600 dark:bg-night-alt dark:text-night-muted">Default</span>
+            </div>
+            <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">The current portal design — grey table header, FBR block and classic totals panel.</p>
+            <button type="button" class="inv-preview-open mt-3 inline-flex items-center gap-1.5 rounded-button border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-night-border dark:text-night-text dark:hover:bg-night-alt" data-template="template_1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              Full preview
+            </button>
+          </div>
+        </label>
+        <label class="inv-template-card block cursor-pointer" data-template-card="template_2">
+          <input type="radio" name="invoice_template" value="template_2" class="sr-only" {% if company.invoice_template == 'template_2' %}checked{% endif %}>
+          <div class="inv-card-body h-full rounded-card-inner border-2 border-gray-200 p-4 transition dark:border-night-border">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-gray-900 dark:text-night-text">Template 2</span>
+              <span class="rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-700 dark:bg-night-alt dark:text-primary-300">New</span>
+            </div>
+            <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">Minimalist layout — thin borders, grouped “Sales Tax” header, Amount in Words.</p>
+            <button type="button" class="inv-preview-open mt-3 inline-flex items-center gap-1.5 rounded-button border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-night-border dark:text-night-text dark:hover:bg-night-alt" data-template="template_2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              Full preview
+            </button>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- ============ Field toggles ============ -->
+    <section class="rounded-card border border-gray-200 bg-white/90 p-5 shadow-card backdrop-blur-sm dark:border-night-border dark:bg-night-surface/90 dark:shadow-none sm:p-7">
+      <h2 class="text-base font-bold text-gray-900 dark:text-night-text">Invoice Fields</h2>
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-night-muted">Switch off anything you don't want printed. Hiding a field removes it entirely and the layout closes up.</p>
+      <div class="mt-5 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
+        {% for group_key, group_label, fields in groups %}
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wide text-gray-400 dark:text-night-muted">{{ group_label }}</h3>
+          <ul class="mt-2 divide-y divide-gray-100 dark:divide-night-border">
+            {% for field, checked in fields %}
+            <li class="flex items-center justify-between gap-3 py-2">
+              <span class="flex items-center gap-1.5 text-sm text-gray-700 dark:text-night-text">
+                {{ field.label }}
+                {% if field.required %}
+                <span class="inv-lock-badge inline-flex items-center text-gray-400 dark:text-night-muted" title="{{ field.lock_reason }}" aria-label="{{ field.lock_reason }}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                {% endif %}
+              </span>
+              <span class="inv-switch">
+                {% if field.required %}
+                <input type="checkbox" data-field-key="{{ field.key }}" checked disabled aria-describedby="fields-required-note">
+                {% else %}
+                <input type="checkbox" name="{{ field.key }}" data-field-key="{{ field.key }}" {% if checked %}checked{% endif %}>
+                {% endif %}
+                <span class="inv-track" aria-hidden="true"></span>
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+      <p id="fields-required-note" class="mt-4 text-[11px] text-gray-400 dark:text-night-muted">Fields with the lock icon are required by FBR rules on a tax invoice (and the QR that goes with it); they always print. Everything else is display-only.</p>
+    </section>
+
+    <!-- ============ Save bar ============ -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-gray-200 bg-secondary-100/70 px-5 py-4 dark:border-night-border dark:bg-night-alt/70">
+      <div class="flex items-center gap-3">
+        <a class="text-link" href="{% url 'accounts:dashboard' %}">&larr; Back to overview</a>
+        <button id="inv-reset" type="button" class="text-xs font-bold text-gray-500 underline-offset-2 hover:underline dark:text-night-muted">Reset to defaults</button>
+      </div>
+      <button id="inv-save" type="submit" class="button button-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60" disabled>
+        <span data-label>Save Changes</span>
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- ============ Hover popover (quick preview) ============ -->
+<div id="inv-popover" class="inv-popover hidden rounded-card border border-gray-200 bg-white p-2 shadow-xl dark:border-night-border dark:bg-night-surface" style="top: 340px;" role="dialog" aria-label="Template preview">
+  <div class="relative">
+    <iframe id="inv-popover-frame" title="Invoice template quick preview" class="h-[420px] w-[316px] rounded border-0 bg-white"></iframe>
+    <div data-preview-state class="absolute inset-0 grid place-items-center rounded bg-gray-100 px-4 text-center text-xs font-semibold text-gray-500 dark:bg-night-alt dark:text-night-muted">Loading preview&hellip;</div>
+  </div>
+</div>
+
+<!-- ============ Full preview modal ============ -->
+<div id="inv-modal" class="inv-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" hidden role="dialog" aria-modal="true" aria-label="Invoice template preview">
+  <div class="flex h-[92vh] w-full max-w-4xl flex-col rounded-card bg-white p-4 shadow-2xl dark:bg-night-surface">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="inv-modal-title" class="text-sm font-bold text-gray-900 dark:text-night-text">Template preview</h2>
+      <div class="flex items-center gap-2">
+        <a id="inv-modal-open" href="#" target="_blank" rel="noopener" class="text-xs font-bold text-gray-500 underline-offset-2 hover:underline dark:text-night-muted">Open PDF in new tab</a>
+        <button id="inv-modal-close" type="button" class="rounded-button border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-night-border dark:text-night-text dark:hover:bg-night-alt" aria-label="Close preview">Close</button>
+      </div>
+    </div>
+    <div class="relative mt-3 flex-1">
+      <iframe id="inv-modal-frame" title="Invoice template full preview" class="h-full w-full rounded border-0 bg-white"></iframe>
+      <div data-preview-state class="absolute inset-0 grid place-items-center rounded bg-gray-100 px-4 text-center text-sm font-semibold text-gray-500 dark:bg-night-alt dark:text-night-muted">Loading preview&hellip;</div>
+    </div>
+  </div>
+</div>
+
+{{ show|json_script:"inv-initial-state" }}
+{{ defaults|json_script:"inv-default-state" }}
+<script>
+(function () {
+  var PREVIEW_URL = "{% url 'companies:invoice_template_preview' %}";
+  var form = document.getElementById("invoice-settings-form");
+  var save = document.getElementById("inv-save");
+  var saveLabel = save.querySelector("[data-label]");
+  var templateInputs = Array.prototype.slice.call(
+    form.querySelectorAll("input[name='invoice_template']")
+  );
+  var fieldInputs = Array.prototype.slice.call(
+    form.querySelectorAll("input[data-field-key]:not([disabled])")
+  );
+  var initial = JSON.parse(document.getElementById("inv-initial-state").textContent);
+  var defaults = JSON.parse(document.getElementById("inv-default-state").textContent);
+
+  // Template choice is not part of the field JSON — track it separately.
+  var templateInitial = (function () {
+    var t = "template_1";
+    templateInputs.forEach(function (input) {
+      if (input.defaultChecked) t = input.value;
+    });
+    return t;
+  })();
+
+  function currentState() {
+    var state = { _template: "template_1" };
+    templateInputs.forEach(function (input) {
+      if (input.checked) state._template = input.value;
+    });
+    fieldInputs.forEach(function (input) {
+      state[input.dataset.fieldKey] = input.checked;
+    });
+    // Required (locked) fields are always on; mirror the server truth so the
+    // dirty check and the preview URL agree with what will actually render.
+    Object.keys(initial).forEach(function (key) {
+      if (initial[key] === true && !(key in state)) state[key] = true;
+    });
+    return state;
+  }
+
+  function isDirty() {
+    var now = currentState();
+    if (now._template !== templateInitial) return true;
+    var keys = Object.keys(now).concat(Object.keys(initial));
+    for (var i = 0; i < keys.length; i += 1) {
+      var key = keys[i];
+      if (key === "_template") continue;
+      if (key in initial && key in now && now[key] !== initial[key]) return true;
+    }
+    return false;
+  }
+
+  function previewUrl(template, asPdf) {
+    var params = ["template=" + encodeURIComponent(template) + (asPdf ? "&format=pdf" : "")];
+    fieldInputs.forEach(function (input) {
+      params.push(
+        "f_" + encodeURIComponent(input.dataset.fieldKey) + "=" + (input.checked ? "1" : "0")
+      );
+    });
+    return PREVIEW_URL + "?" + params.join("&");
+  }
+
+  /* ---- iframe loading / failure states ----
+     The preview is a same-origin HTML page (an image of the real template
+     PDF). A load event hides the overlay; a slow or failed response shows a
+     clear "Preview unavailable" message instead of the browser's broken-page
+     icon. */
+  function wirePreviewFrame(iframe) {
+    var state = iframe.parentElement.querySelector("[data-preview-state]");
+    var timer = null;
+    function showError() {
+      state.classList.remove("hidden");
+      state.textContent = "Preview unavailable. Please try again.";
+    }
+    iframe.addEventListener("load", function () {
+      if (iframe.src && iframe.src !== "about:blank") {
+        clearTimeout(timer);
+        state.classList.add("hidden");
+      }
+    });
+    iframe.addEventListener("error", showError);
+    return {
+      load: function (url) {
+        state.classList.remove("hidden");
+        state.textContent = "Loading preview\u2026";
+        iframe.src = url;
+        clearTimeout(timer);
+        timer = setTimeout(showError, 10000);
+      },
+      unload: function () {
+        clearTimeout(timer);
+        iframe.src = "about:blank";
+      },
+    };
+  }
+
+  function refreshDirty() {
+    save.disabled = !isDirty();
+  }
+
+  /* ---- Hover popover on the template cards ---- */
+  var popover = document.getElementById("inv-popover");
+  var popoverFrame = document.getElementById("inv-popover-frame");
+  var hoverTimer = null;
+  var popoverCtl = wirePreviewFrame(popoverFrame);
+  var cards = Array.prototype.slice.call(
+    document.querySelectorAll("[data-template-card]")
+  );
+  function showPopover(card) {
+    var template = card.dataset.templateCard;
+    var rect = card.getBoundingClientRect();
+    var host = document.body;
+    popover.style.top = window.scrollY + rect.bottom + 8 + "px";
+    popover.style.left =
+      window.scrollX + Math.max(8, rect.left + rect.width / 2 - 166) + "px";
+    popover.style.transform = "none";
+    popoverCtl.load(previewUrl(template));
+    popover.classList.remove("hidden");
+  }
+  function hidePopover() {
+    popover.classList.add("hidden");
+    popoverCtl.unload();
+  }
+  cards.forEach(function (card) {
+    card.addEventListener("mouseenter", function () {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function () { showPopover(card); }, 350);
+    });
+    card.addEventListener("mouseleave", function () {
+      clearTimeout(hoverTimer);
+      hidePopover();
+    });
+  });
+
+  /* ---- Click: full preview modal ---- */
+  var modal = document.getElementById("inv-modal");
+  var modalFrame = document.getElementById("inv-modal-frame");
+  var modalTitle = document.getElementById("inv-modal-title");
+  var modalOpen = document.getElementById("inv-modal-open");
+  var modalCtl = wirePreviewFrame(modalFrame);
+  var modalTemplate = "template_1";
+  function openModal(template) {
+    modalTemplate = template;
+    hidePopover(); // popover z-index is above the modal; never leave it behind
+    modalCtl.load(previewUrl(template));
+    modalOpen.href = previewUrl(template, true); // raw PDF in its own tab
+    modalTitle.textContent =
+      (template === "template_2" ? "Template 2" : "Template 1") +
+      " — preview with your current (unsaved) field settings";
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeModal() {
+    modal.hidden = true;
+    modalCtl.unload();
+    document.body.style.overflow = "";
+  }
+  Array.prototype.slice.call(document.querySelectorAll(".inv-preview-open"))
+    .forEach(function (btn) {
+      btn.addEventListener("click", function (event) {
+        event.preventDefault(); // don't toggle the card radio
+        openModal(btn.dataset.template);
+      });
+    });
+  document.getElementById("inv-modal-close").addEventListener("click", closeModal);
+  modal.addEventListener("click", function (event) {
+    if (event.target === modal) closeModal();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") { closeModal(); hidePopover(); }
+  });
+
+  /* ---- Live-refresh any open preview when toggles change ---- */
+  form.addEventListener("change", function () {
+    refreshDirty();
+    if (!modal.hidden) {
+      modalCtl.load(previewUrl(modalTemplate));
+      modalOpen.href = previewUrl(modalTemplate, true);
+    }
+    if (!popover.classList.contains("hidden")) {
+      var t = popoverFrame.src.match(/template=([^&]+)/);
+      if (t) popoverCtl.load(previewUrl(decodeURIComponent(t[1])));
+    }
+  });
+
+  /* ---- Reset to defaults (client-side; Save still required) ---- */
+  document.getElementById("inv-reset").addEventListener("click", function () {
+    templateInputs.forEach(function (input) {
+      input.checked = input.value === "template_1";
+    });
+    fieldInputs.forEach(function (input) {
+      input.checked = defaults[input.dataset.fieldKey] === true;
+    });
+    refreshDirty();
+    form.dispatchEvent(new Event("change"));
+  });
+
+  /* ---- Single submit, guarded like the other settings pages ---- */
+  form.addEventListener("submit", function (event) {
+    if (form.dataset.submitting === "1") {
+      event.preventDefault();
+      return;
+    }
+    form.dataset.submitting = "1";
+    save.disabled = true;
+    saveLabel.textContent = "Saving...";
+  });
+
+  refreshDirty();
+})();
+</script>
+{% endblock %}

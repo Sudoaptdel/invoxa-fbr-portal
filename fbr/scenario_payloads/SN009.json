@@ -1,0 +1,47 @@
+{
+  "id": "SN009",
+  "name": "SN009",
+  "sourceFile": "SN009-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 7000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-05-15",
+      "sellerNTNCNIC": "8885801",
+      "sellerBusinessName": "Company name",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "2046004",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "invoiceRefNo": "",
+      "scenarioId": "SN009",
+      "buyerRegistrationType": "Registered",
+      "items": [
+        {
+          "hsCode": "0101.2100",
+          "productDescription": "test",
+          "rate": "18%",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 0,
+          "totalValues": 2500,
+          "valueSalesExcludingST": 2500,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 450,
+          "salesTaxWithheldAtSource": 0,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "",
+          "fedPayable": 0,
+          "discount": 0,
+          "saleType": "Cotton ginners",
+          "sroItemSerialNo": ""
+        }
+      ]
+    }
+  }
+}
