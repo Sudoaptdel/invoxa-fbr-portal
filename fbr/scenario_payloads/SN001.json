@@ -1,0 +1,47 @@
+{
+  "id": "SN001",
+  "name": "SN001",
+  "sourceFile": "SN001.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/validateinvoicedata_sb",
+  "method": "POST",
+  "order": 28000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2026-01-21",
+      "sellerBusinessName": "company 8",
+      "sellerProvince": "Punjab",
+      "sellerNTNCNIC": "A397239",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "4899542",
+      "buyerBusinessName": "HASHMAT TEXTILES",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "invoiceRefNo": "",
+      "scenarioId": "SN001",
+      "buyerRegistrationType": "Registered",
+      "items": [
+        {
+          "hsCode": "0101.2100",
+          "productDescription": "test",
+          "rate": "18%",
+          "uom": "Numbers, pieces, units",
+          "quantity": 400,
+          "totalValues": 0,
+          "valueSalesExcludingST": 1000,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 180,
+          "salesTaxWithheldAtSource": 0,
+          "extraTax": "",
+          "furtherTax": 0,
+          "sroScheduleNo": "",
+          "fedPayable": 0,
+          "discount": 0,
+          "saleType": "Goods at standard rate (default)",
+          "sroItemSerialNo": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SN025",
+  "name": "SN0025",
+  "sourceFile": "SN0025-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 23000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-05-16",
+      "sellerNTNCNIC": "8885801",
+      "sellerBusinessName": "Company name",
+      "sellerAddress": "Karachi",
+      "sellerProvince": "Sindh",
+      "buyerNTNCNIC": "1000000000078",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "buyerRegistrationType": "Unregistered",
+      "invoiceRefNo": "",
+      "scenarioId": "SN025",
+      "items": [
+        {
+          "hsCode": "0101.2100",
+          "productDescription": "TEST",
+          "rate": "0%",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 1,
+          "valueSalesExcludingST": 100,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 0,
+          "salesTaxWithheldAtSource": 0,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "EIGHTH SCHEDULE Table 1",
+          "fedPayable": 0,
+          "discount": 0,
+          "totalValues": 0,
+          "saleType": "Non-Adjustable Supplies",
+          "sroItemSerialNo": "81"
+        }
+      ]
+    }
+  }
+}

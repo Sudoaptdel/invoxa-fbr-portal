@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}{{ company.legal_name }} Connection | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><a href="{% url 'fbr:connection_list' %}">FBR Connections</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">{{ company.legal_name }}</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<div class="mx-auto w-full max-w-[960px]">
+  <section class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="font-sans text-2xl font-extrabold tracking-tight text-gray-900 dark:text-night-text sm:text-3xl">{{ company.legal_name }}</h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-night-muted">NTN {{ company.ntn }} &middot; {{ company.owner.email }}</p>
+    </div>
+    <span class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest {% if company.fbr_environment == 'production' %}bg-fn-amber-bg text-fn-amber-fg dark:bg-fn-amber-fg/15{% else %}bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300{% endif %}">{{ company.get_fbr_environment_display }}</span>
+  </section>
+
+  <!-- Connection summary -->
+  <section class="mt-6 rounded-card border border-gray-200 bg-white/90 p-5 shadow-card backdrop-blur-sm dark:border-night-border dark:bg-night-surface/90 dark:shadow-none sm:p-7">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h2 class="text-base font-bold text-gray-900 dark:text-night-text">Connection</h2>
+        <dl class="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+          <div class="flex gap-2"><dt class="font-semibold text-gray-500 dark:text-night-muted">Status:</dt>
+            <dd>
+              {% if company.connection_status == 'verified' %}
+              <span class="status-badge">Verified</span>
+              {% elif company.connection_status == 'failed' %}
+              <span class="status-badge !bg-fn-rose-bg !text-fn-rose-fg dark:!bg-fn-rose-fg/15">Failed</span>
+              {% elif company.connection_status == 'inactive' %}
+              <span class="status-badge !bg-gray-200 !text-gray-600 dark:!bg-night-alt dark:!text-night-muted">Inactive</span>
+              {% else %}
+              <span class="status-badge !bg-fn-amber-bg !text-fn-amber-fg dark:!bg-fn-amber-fg/15">Pending Verification</span>
+              {% endif %}
+            </dd>
+          </div>
+          <div class="flex gap-2"><dt class="font-semibold text-gray-500 dark:text-night-muted">API token:</dt>
+            <dd class="text-gray-900 dark:text-night-text">{% if fbr_token_saved %}Saved{% else %}Not saved{% endif %}</dd>
+          </div>
+          <div class="flex gap-2"><dt class="font-semibold text-gray-500 dark:text-night-muted">Seller:</dt>
+            <dd class="text-gray-900 dark:text-night-text">{{ company.legal_name }}, {{ company.province }}</dd>
+          </div>
+          <div class="flex gap-2"><dt class="font-semibold text-gray-500 dark:text-night-muted">Updated:</dt>
+            <dd class="text-gray-900 dark:text-night-text">{{ company.updated_at|date:"M j, Y H:i" }}</dd>
+          </div>
+        </dl>
+      </div>
+      {% if company.connection_status != 'verified' %}
+      <form method="post" action="{% url 'fbr:connection_verify' company.pk %}" onsubmit="return confirm('Mark this connection as verified? Review the scenario test results below first.');">
+        {% csrf_token %}
+        <button type="submit" class="button button-primary inline-flex items-center gap-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>
+          Mark Connection Verified
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Sandbox scenario testing -->
+  <section class="mt-6 rounded-card border border-gray-200 bg-white/90 shadow-card backdrop-blur-sm dark:border-night-border dark:bg-night-surface/90 dark:shadow-none">
+    <div class="p-5 sm:p-7">
+      <h2 class="text-base font-bold text-gray-900 dark:text-night-text">Sandbox Scenario Testing</h2>
+      {% if is_sandbox %}
+      <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">Each selected scenario is validated first and posted to the FBR sandbox only after a successful validation. Seller details come from this company's profile; every run gets a fresh invoice date and a unique invoice reference.</p>
+
+      {% csrf_token %}
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" id="select-all" class="inline-flex items-center gap-2 rounded-btn border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 dark:border-night-border dark:bg-night-alt dark:text-night-text dark:hover:bg-night-alt/70">Select All</button>
+        <button type="button" id="clear-all" class="inline-flex items-center gap-2 rounded-btn border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 dark:border-night-border dark:bg-night-alt dark:text-night-text dark:hover:bg-night-alt/70">Clear All</button>
+        <button type="button" id="run-tests" data-url="{% url 'fbr:scenario_test_run' company.pk %}" class="button button-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span data-run-label>Test Selected Scenarios</span>
+        </button>
+      </div>
+
+      <div id="run-summary" class="mt-4 hidden rounded-card-inner bg-secondary-100/70 px-3 py-2.5 text-xs font-bold text-gray-700 dark:bg-night-alt/70 dark:text-night-text">
+        Selected: <span data-count-selected>0</span> &middot; Passed: <span data-count-passed class="text-primary-700 dark:text-primary-300">0</span> &middot; Failed: <span data-count-failed class="text-fn-rose-fg">0</span>
+      </div>
+
+      <ul id="scenario-grid" class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {% for scenario in scenarios %}
+        <li data-scenario-row="{{ scenario.id }}" class="rounded-card-inner border border-gray-200/80 bg-secondary-100/60 px-3 py-2 dark:border-night-border dark:bg-night-alt/60">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" id="scenario-{{ scenario.id }}" value="{{ scenario.id }}" data-scenario-checkbox {% if not scenario.installed %}disabled{% endif %} class="h-4 w-4 shrink-0">
+            <label for="scenario-{{ scenario.id }}" class="min-w-0 flex-1 text-sm font-semibold text-gray-900 dark:text-night-text">
+              {{ scenario.id }}
+              {% if scenario.name %}<span class="block truncate text-[11px] font-normal text-gray-500 dark:text-night-muted">{{ scenario.name }}</span>{% endif %}
+            </label>
+            <span data-scenario-status class="shrink-0 text-[10px] font-extrabold uppercase tracking-widest text-gray-400 dark:text-night-muted">
+              {% if not scenario.installed %}Not installed{% elif scenario.latest_status == 'passed' %}<span class="text-primary-700 dark:text-primary-300">Passed</span>{% elif scenario.latest_status == 'failed' %}<span class="text-fn-rose-fg">Failed</span>{% else %}Not Tested{% endif %}
+            </span>
+          </div>
+          <div data-scenario-detail class="mt-1.5 hidden text-[11px] leading-relaxed text-gray-500 dark:text-night-muted"></div>
+          <details data-scenario-response class="mt-1.5 hidden">
+            <summary class="cursor-pointer text-[11px] font-semibold text-gray-500 dark:text-night-muted">FBR response</summary>
+            <pre class="mt-1 max-h-48 overflow-auto rounded-card-inner bg-gray-900/90 p-2 text-[10px] leading-relaxed text-gray-100 dark:bg-night-alt" data-response-json></pre>
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="mt-4 flex items-start gap-2 rounded-card-inner bg-fn-amber-bg px-3 py-2.5 text-[11px] font-semibold leading-relaxed text-fn-amber-fg dark:bg-fn-amber-fg/10">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5V16M12 7.5v.5"/></svg>
+        <span>Scenario testing is only available for sandbox connections. This connection is set to production — no test invoices can be sent.</span>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Scenario test history -->
+  {% if recent_tests %}
+  <section class="list-panel mt-6">
+    <h2>Scenario test history</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Status</th><th>Stage</th><th>Invoice Ref</th><th>FBR #</th><th>Error</th><th>Tested by</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          {% for test in recent_tests %}
+          <tr>
+            <td><strong>{{ test.scenario_id }}</strong></td>
+            <td>
+              {% if test.status == 'passed' %}
+              <span class="status-badge">Passed</span>
+              {% else %}
+              <span class="status-badge !bg-fn-rose-bg !text-fn-rose-fg dark:!bg-fn-rose-fg/15">Failed</span>
+              {% endif %}
+            </td>
+            <td>{{ test.get_stage_display|default:"" }}</td>
+            <td>{{ test.invoice_ref_no|truncatechars:32 }}</td>
+            <td>{{ test.fbr_invoice_number }}</td>
+            <td class="text-fn-rose-fg">{{ test.error_message|truncatechars:60 }}</td>
+            <td>{{ test.tested_by.email|default:"" }}</td>
+            <td>{{ test.tested_at|date:"M j, Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Admin audit log -->
+  {% if audit_entries %}
+  <section class="list-panel mt-6">
+    <h2>Audit log</h2>
+    <ul class="space-y-2">
+      {% for entry in audit_entries %}
+      <li class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card-inner border border-gray-200/80 bg-secondary-100/60 px-3 py-2 text-xs dark:border-night-border dark:bg-night-alt/60">
+        <span class="font-semibold text-gray-900 dark:text-night-text">{{ entry.created_at|date:"M j, Y H:i" }}</span>
+        <span class="uppercase tracking-widest text-gray-500 dark:text-night-muted">{{ entry.get_action_display }}</span>
+        {% if entry.scenario_id %}<span class="font-semibold text-gray-900 dark:text-night-text">{{ entry.scenario_id }}</span>{% endif %}
+        <span class="status-badge{% if entry.result == 'failed' %} !bg-fn-rose-bg !text-fn-rose-fg dark:!bg-fn-rose-fg/15{% endif %}">{{ entry.result }}</span>
+        {% if entry.admin_user %}<span class="text-gray-500 dark:text-night-muted">{{ entry.admin_user.email }}</span>{% endif %}
+        {% if entry.detail %}<span class="text-gray-500 dark:text-night-muted">{{ entry.detail|truncatechars:80 }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+
+{% if is_sandbox %}
+<script>
+(function () {
+  var runButton = document.getElementById("run-tests");
+  if (!runButton) { return; }
+  var runLabel = runButton.querySelector("[data-run-label]");
+  var csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var summary = document.getElementById("run-summary");
+  var countSelected = summary.querySelector("[data-count-selected]");
+  var countPassed = summary.querySelector("[data-count-passed]");
+  var countFailed = summary.querySelector("[data-count-failed]");
+
+  function checkboxes() {
+    return Array.prototype.slice.call(document.querySelectorAll("[data-scenario-checkbox]"));
+  }
+  function selectedBoxes() {
+    return checkboxes().filter(function (box) { return box.checked && !box.disabled; });
+  }
+  function row(scenarioId) {
+    return document.querySelector('[data-scenario-row="' + scenarioId + '"]');
+  }
+  function setStatus(scenarioId, html) {
+    row(scenarioId).querySelector("[data-scenario-status]").innerHTML = html;
+  }
+  function setDetail(scenarioId, text) {
+    var detail = row(scenarioId).querySelector("[data-scenario-detail]");
+    if (text) {
+      detail.textContent = text;
+      detail.classList.remove("hidden");
+    } else {
+      detail.textContent = "";
+      detail.classList.add("hidden");
+    }
+  }
+  function setResponse(scenarioId, data) {
+    var wrap = row(scenarioId).querySelector("[data-scenario-response]");
+    var pre = wrap.querySelector("[data-response-json]");
+    if (data && Object.keys(data).length) {
+      pre.textContent = JSON.stringify(data, null, 2);
+      wrap.classList.remove("hidden");
+    } else {
+      pre.textContent = "";
+      wrap.classList.add("hidden");
+    }
+  }
+
+  document.getElementById("select-all").addEventListener("click", function () {
+    checkboxes().forEach(function (box) { if (!box.disabled) { box.checked = true; } });
+  });
+  document.getElementById("clear-all").addEventListener("click", function () {
+    checkboxes().forEach(function (box) { box.checked = false; });
+  });
+
+  function runOne(scenarioId) {
+    var body = new URLSearchParams();
+    body.append("scenario_id", scenarioId);
+    return fetch(runButton.dataset.url, {
+      method: "POST",
+      headers: { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+      body: body,
+    }).then(function (response) {
+      return response.json().catch(function () {
+        return { ok: false, scenario_id: scenarioId, error: "Unexpected server response (HTTP " + response.status + ")." };
+      });
+    });
+  }
+
+  runButton.addEventListener("click", function () {
+    var boxes = selectedBoxes();
+    if (!boxes.length) { return; }
+    if (runButton.dataset.running === "1") { return; }
+    runButton.dataset.running = "1";
+    runButton.disabled = true;
+    runLabel.textContent = "Testing...";
+
+    var passed = 0;
+    var failed = 0;
+    summary.classList.remove("hidden");
+    countSelected.textContent = boxes.length;
+    countPassed.textContent = "0";
+    countFailed.textContent = "0";
+
+    boxes.forEach(function (box) {
+      setStatus(box.value, '<span class="text-fn-amber-fg">Testing</span>');
+      setDetail(box.value, "");
+      setResponse(box.value, null);
+    });
+
+    // Sequential per-scenario runs: live progress, independent results,
+    // and no single long-running request.
+    var chain = Promise.resolve();
+    boxes.forEach(function (box) {
+      chain = chain.then(function () {
+        return runOne(box.value).then(function (result) {
+          if (result.ok) {
+            passed += 1;
+            countPassed.textContent = String(passed);
+            setStatus(box.value, '<span class="text-primary-700 dark:text-primary-300">Passed</span>');
+            setDetail(box.value, "\u2713 Validation Passed \u00b7 \u2713 Posted" + (result.fbr_invoice_number ? " \u00b7 FBR #" + result.fbr_invoice_number : "") + (result.invoice_ref_no ? " \u00b7 " + result.invoice_ref_no : ""));
+            setResponse(box.value, result.posting_response);
+          } else {
+            failed += 1;
+            countFailed.textContent = String(failed);
+            setStatus(box.value, '<span class="text-fn-rose-fg">Failed</span>');
+            var stage = result.stage ? result.stage.charAt(0).toUpperCase() + result.stage.slice(1) + " failed: " : "";
+            setDetail(box.value, "\u2715 " + stage + (result.error || "Unknown error") + (result.invoice_ref_no ? " \u00b7 " + result.invoice_ref_no : ""));
+            setResponse(box.value, result.posting_response && Object.keys(result.posting_response).length ? result.posting_response : result.validation_response);
+          }
+        });
+      });
+    });
+    chain.then(function () {
+      runButton.dataset.running = "";
+      runButton.disabled = false;
+      runLabel.textContent = "Test Selected Scenarios";
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

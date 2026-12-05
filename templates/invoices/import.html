@@ -1,0 +1,88 @@
+{% extends "base.html" %} {% block title %}Import Invoices | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><a href="{% url 'invoices:list' %}">Invoices</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Import Invoices</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>Import Invoices</h1>
+    <p class="muted">
+      Upload a long-format CSV or Excel file (.csv, .xlsx, .xls), inspect every
+      row, and create drafts only after you confirm the preview.
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="button button-quiet" href="{% url 'invoices:import_template' %}">
+      Download Excel template <span aria-hidden="true">&#8595;</span>
+    </a>
+    <span class="status-badge">One row per invoice item</span>
+  </div>
+</section>
+<section class="import-layout">
+  <div class="form-panel">
+    <h2>Upload CSV or Excel</h2>
+    <p class="muted">
+      Use static values only. Numbers must not contain thousands separators.
+      Repeat the same invoice header values on every line belonging to that
+      invoice.
+    </p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %} {{ form.as_p }}
+      <button class="button button-primary" type="submit">
+        Validate file <span>-></span>
+      </button>
+    </form>
+  </div>
+</section>
+{% if preview %}
+<section class="import-preview">
+  <div class="section-title">
+    <div>
+      <span class="section-index">2</span>
+      <h2>Validation preview</h2>
+    </div>
+    <p>Nothing has been imported yet.</p>
+  </div>
+  <div class="import-summary">
+    <div>
+      <strong>{{ preview.valid|length }}</strong><span>valid rows</span>
+    </div>
+    <div><strong>{{ preview.errors|length }}</strong><span>errors</span></div>
+    <div>
+      <strong>{{ preview.duplicates|length }}</strong><span>duplicates</span>
+    </div>
+  </div>
+  {% if preview.errors %}
+  <div class="import-errors">
+    <h3>Needs attention</h3>
+    {% for error in preview.errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+  </div>
+  {% endif %} {% if preview.duplicates %}
+  <div class="import-errors">
+    <h3>Existing invoice references</h3>
+    {% for duplicate in preview.duplicates %}
+    <p>{{ duplicate }}</p>
+    {% endfor %}
+  </div>
+  {% endif %} {% if preview.can_confirm %}
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="confirm" value="1" /><button
+      class="button button-primary"
+      type="submit"
+    >
+      Create draft invoices <span>-></span>
+    </button>
+  </form>
+  {% endif %}
+</section>
+{% endif %} {% endblock %}

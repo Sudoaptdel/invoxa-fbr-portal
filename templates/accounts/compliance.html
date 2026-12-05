@@ -1,0 +1,65 @@
+{% extends "base.html" %} {% block title %}Compliance & Disclaimer | Invoxa{% endblock %} {% block meta_description %}
+<meta name="description" content="How Invoxa handles FBR digital invoicing compliance, data security and regulatory disclaimers for businesses in Pakistan." />
+{% endblock %} {% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Compliance & Disclaimer</span></li>
+  </ol>
+</nav>
+{% endblock %} {% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>Compliance & Disclaimer</h1>
+    <p class="muted">Important legal and regulatory information for FBR digital invoicing.</p>
+  </div>
+</section>
+
+<div class="list-panel">
+  <section class="mb-8">
+    <h2 class="mb-4 text-base font-bold">FBR Digital Invoicing Compliance</h2>
+    <p class="mb-4 text-sm leading-relaxed text-gray-500 dark:text-night-muted">
+      Invoxa is a software platform that facilitates the preparation and submission of sales invoices
+      to the Federal Board of Revenue (FBR) Pakistan under the Digital Invoicing regime. This platform
+      acts as an integration layer between your business systems and the FBR API endpoints.
+    </p>
+    <p class="mb-4 text-sm leading-relaxed text-gray-500 dark:text-night-muted">
+      You are responsible for ensuring that all invoice data submitted through this platform is accurate,
+      complete, and compliant with applicable Pakistani tax laws, including the Sales Tax Act, 1990,
+      and the Federal Excise Act, 2005, as well as all FBR notifications, SROs, and guidelines issued
+      thereunder.
+    </p>
+  </section>
+
+  <section class="mb-8 border-t border-gray-200 pt-6 dark:border-night-border">
+    <h2 class="mb-4 text-base font-bold">Data Handling</h2>
+    <ul class="list-disc pl-5 text-sm leading-relaxed text-gray-500 dark:text-night-muted">
+      <li>Invoice data is transmitted directly to FBR API endpoints over HTTPS.</li>
+      <li>No invoice data is stored by Invoxa beyond what is required for audit trail and reconciliation.</li>
+      <li>FBR API credentials are configured server-side and never exposed to the browser.</li>
+      <li>Submission logs (request/response payloads) are retained for troubleshooting and compliance.</li>
+    </ul>
+  </section>
+
+  <section class="mb-8 border-t border-gray-200 pt-6 dark:border-night-border">
+    <h2 class="mb-4 text-base font-bold">Disclaimer</h2>
+    <div class="rounded-card-inner border-l-4 border-fn-amber-fg bg-fn-amber-bg p-4 text-xs leading-relaxed text-fn-amber-fg dark:bg-fn-amber-fg/10">
+      <p class="mb-3"><strong>No Tax Advice:</strong> Invoxa does not provide tax, legal, or accounting advice. The platform automates data transmission only. You should consult a qualified tax professional for guidance on your specific obligations.</p>
+      <p class="mb-3"><strong>No Guarantee of Acceptance:</strong> Successful validation by FBR does not guarantee final acceptance. FBR may reject invoices post-submission based on audit or additional checks.</p>
+      <p class="m-0"><strong>User Responsibility:</strong> You are solely responsible for the accuracy of all data entered and submitted. Invoxa disclaims all liability for errors, omissions, penalties, or consequences arising from incorrect submissions.</p>
+    </div>
+  </section>
+
+  <section class="border-t border-gray-200 pt-6 dark:border-night-border">
+    <h2 class="mb-4 text-base font-bold">Regulatory References</h2>
+    <ul class="list-disc pl-5 text-sm leading-relaxed text-gray-500 dark:text-night-muted">
+      <li>FBR Digital Invoicing System — <a href="https://gw.fbr.gov.pk" target="_blank" rel="noopener" class="font-semibold text-gray-900 dark:text-night-text">gw.fbr.gov.pk</a></li>
+      <li>Sales Tax Act, 1990</li>
+      <li>Federal Excise Act, 2005</li>
+      <li>SRO 1006(I)/2021 — Digital Invoicing Rules</li>
+      <li>SRO 1473(I)/2022 — Integration Guidelines</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

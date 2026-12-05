@@ -1,0 +1,47 @@
+{% load static %}
+{% comment %}
+  Public marketing footer — the homepage footer, extracted so public pages can
+  render an identical one. Section anchors are prefixed with the landing URL so
+  they keep working when the partial is rendered on a page that has no such id.
+{% endcomment %}
+<footer class="border-t border-slate-200 bg-white">
+  <div class="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
+    <div>
+      <a href="{% url 'accounts:landing' %}" class="flex items-center gap-2.5" aria-label="Invoxa home">
+        <img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+      </a>
+      <p class="mt-4 max-w-xs text-sm leading-relaxed text-slate-500">The multi-tenant workspace for FBR digital invoicing — validate, submit, and audit with confidence.</p>
+    </div>
+    <nav aria-label="Product links">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Product</h3>
+      <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#features">Features</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#multi-tenant">Multi-Tenant</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#security">Security</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#pricing">Pricing</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Documentation links">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Documentation</h3>
+      <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:setup_guide' %}">Setup Guide</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#product">API Overview</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:landing' %}#security">Compliance Status</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Company links">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Company</h3>
+      <ul class="mt-4 space-y-2.5 text-sm text-slate-500">
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:login' %}">Sign in</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="{% url 'accounts:register' %}">Create account</a></li>
+        <li><a class="transition-colors hover:text-slate-900" href="mailto:support@invoxa.codinglayers.tech">Contact us</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="border-t border-slate-200">
+    <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 sm:px-6 lg:px-8">
+      <span>© 2026 Invoxa built by <b><a href="https://github.com/semicolonmyth/">Abdullah Hashmi</a></b>. All rights reserved.</span>
+      <span>Built for FBR <b>digital invoicing</b> compliance.</span>
+    </div>
+  </div>
+</footer>

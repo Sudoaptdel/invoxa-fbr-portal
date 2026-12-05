@@ -1,0 +1,118 @@
+{% extends "base.html" %} {% load static %} {% block title %}Sign in | Invoxa{% endblock %}
+{% block body_class %}public-layout auth-page{% endblock %} {% block header %}{% endblock %}
+{% block app_main_close %}{% endblock %} {% block main_content %}
+<div class="auth-shell">
+  <aside class="auth-brand">
+    <div class="auth-ambient" aria-hidden="true">
+      <div class="auth-ambient-grid"></div>
+      <div class="auth-ambient-glow auth-ambient-glow--a"></div>
+      <div class="auth-ambient-glow auth-ambient-glow--b"></div>
+      <svg class="auth-ambient-flow" viewBox="0 0 560 480" preserveAspectRatio="xMidYMid slice">
+        <g class="amb-doc">
+          <rect x="64" y="72" width="46" height="58" rx="7"/>
+          <line x1="74" y1="90" x2="100" y2="90"/>
+          <line x1="74" y1="102" x2="100" y2="102"/>
+          <line x1="74" y1="114" x2="90" y2="114"/>
+        </g>
+        <path id="amb-flow-a" class="amb-line amb-line--dash" d="M-30 356 C 110 340, 170 224, 300 202 S 520 118, 592 66"/>
+        <path id="amb-flow-b" class="amb-line" d="M-30 196 C 96 188, 152 298, 282 308 S 506 348, 592 296"/>
+        <path id="amb-flow-c" class="amb-line amb-line--dash amb-line--slow" d="M150 486 C 186 384, 296 380, 358 302 S 430 168, 566 148"/>
+        <circle class="amb-halo" cx="300" cy="202" r="11" style="animation-delay:-2s"/>
+        <circle class="amb-node" cx="300" cy="202" r="3.5"/>
+        <circle class="amb-halo" cx="282" cy="308" r="9" style="animation-delay:-5s"/>
+        <circle class="amb-node" cx="282" cy="308" r="3" style="animation-delay:-3s"/>
+        <circle class="amb-halo" cx="358" cy="302" r="8" style="animation-delay:-7s"/>
+        <circle class="amb-node amb-node--accent" cx="358" cy="302" r="3" style="animation-delay:-1s"/>
+        <circle class="amb-node" cx="150" cy="248" r="2.5" style="animation-delay:-1.5s"/>
+        <circle class="amb-node" cx="446" cy="140" r="2.5" style="animation-delay:-4s"/>
+        <circle class="amb-particle" r="2.6">
+          <animateMotion dur="26s" repeatCount="indefinite"><mpath href="#amb-flow-a"/></animateMotion>
+        </circle>
+        <circle class="amb-particle amb-particle--accent" r="2.2">
+          <animateMotion dur="34s" begin="-9s" repeatCount="indefinite"><mpath href="#amb-flow-b"/></animateMotion>
+        </circle>
+        <circle class="amb-particle" r="2">
+          <animateMotion dur="30s" begin="-16s" repeatCount="indefinite"><mpath href="#amb-flow-c"/></animateMotion>
+        </circle>
+      </svg>
+    </div>
+    <a class="auth-logo" href="{% url 'accounts:landing' %}" aria-label="Invoxa home">
+      <img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+    </a>
+    <h1 class="auth-headline">Smart FBR e&#8209;invoicing for modern businesses.</h1>
+    <p class="auth-lede">
+      Invoxa connects your invoicing workflow to FBR / PRAL digital invoicing —
+      validate, submit and track sales tax invoices from one calm, reliable
+      workspace.
+    </p>
+    <ul class="auth-features" role="list">
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7V3M15 7V3"/><path d="M7 7h10v4a5 5 0 0 1-5 5 5 5 0 0 1-5-5V7z"/><path d="M12 16v5"/></svg>
+        FBR / PRAL integration
+      </li>
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        Secure business invoicing
+      </li>
+      <li>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Real-time invoice submission
+      </li>
+    </ul>
+    <div class="auth-art" aria-hidden="true">
+      <svg viewBox="0 0 420 190" fill="none" stroke="currentColor">
+        <rect x="24" y="22" width="150" height="146" rx="10" stroke-width="2" fill="#FFFFFF"/>
+        <line x1="44" y1="52" x2="120" y2="52" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+        <line x1="44" y1="78" x2="154" y2="78" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+        <line x1="44" y1="98" x2="154" y2="98" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+        <line x1="44" y1="118" x2="130" y2="118" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+        <line x1="44" y1="144" x2="96" y2="144" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+        <path d="M174 95h72" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+        <circle cx="258" cy="95" r="5" fill="#0F6B4F" stroke="none"/>
+        <path d="M263 95h47" stroke-width="2"/>
+        <rect x="310" y="63" width="86" height="64" rx="12" stroke-width="2" fill="#FFFFFF"/>
+        <text x="353" y="102" text-anchor="middle" font-size="21" font-weight="700" fill="#0F6B4F" stroke="none">FBR</text>
+        <circle cx="258" cy="42" r="4" fill="#E59A4A" stroke="none"/>
+        <path d="M258 46v44" stroke-width="1.5" opacity=".45"/>
+      </svg>
+    </div>
+  </aside>
+
+  <section class="auth-card" aria-labelledby="auth-title">
+    <p class="auth-tag"><span class="auth-dot" aria-hidden="true"></span>Welcome back</p>
+    <h2 class="auth-title" id="auth-title">Welcome back</h2>
+    <p class="auth-sub">
+      Sign in to your Invoxa workspace and continue managing your business
+      invoices.
+    </p>
+    {% if form.non_field_errors %}
+    <div class="auth-alert auth-alert--error" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+      <div class="auth-field">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="auth-field">
+        {{ form.password.label_tag }}
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <button class="auth-submit" type="submit">
+        Sign in <span class="auth-arrow" aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+    <div class="auth-links">
+      <a href="{% url 'accounts:password_reset' %}">Forgot your password?</a><p><b>&nbsp;or&nbsp;</b></p>
+      <a href="{% url 'accounts:verify_email' %}">Verify email code</a>
+    </div>
+    <p class="auth-switch">
+      Don&rsquo;t have an account?
+      <a href="{% url 'accounts:register' %}">Create one &rarr;</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

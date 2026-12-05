@@ -1,0 +1,535 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% comment %}
+  GETTING STARTED WITH INVOXA — account-creation page (/get-started/).
+  Light marketing design that matches the homepage: shared nav / footer /
+  WhatsApp float partials, landing-h1/h2/h3 + landing-accent typography,
+  slate-50 canvas, white rounded cards, dark-navy pill buttons.
+
+  Section map (search for the ===== markers below):
+    ===== 1. HERO =====         light emerald-mist hero + CSS-3D invoice deck
+    ===== 2. WHAT YOU NEED =====  three numbered prerequisite cards
+    ===== 3. HOW IT WORKS =====   3-step timeline on the shared steps connector
+    ===== 4. OTP + TIMELINE ====  highlighted info card + readiness badge
+    ===== 5. FINAL CTA =====      WhatsApp band
+
+  Animation: pure CSS 3D transforms (perspective / rotateX-Y / translateZ) +
+  mouse-parallax tilt on desktop + IntersectionObserver scroll reveals. No CDN,
+  no JS engine; everything is switched off under prefers-reduced-motion.
+{% endcomment %}
+
+{% block title %}Getting Started with Invoxa — Setup Guide{% endblock %}
+{% block meta_description %}
+<meta name="description" content="Create your Invoxa FBR e-invoicing account in 24-48 hours: message us on WhatsApp with your NTN/CNIC, IRIS password and the OTP contact person, and we set up your account for you." />
+{% endblock %}
+{% block og_description %}Create your Invoxa FBR e-invoicing account in 24-48 hours — we set it up for you from your WhatsApp message.{% endblock %}
+{% block twitter_description %}Create your Invoxa FBR e-invoicing account in 24-48 hours — we set it up for you from your WhatsApp message.{% endblock %}
+{% block body_class %}public-layout gs-page{% endblock %}
+
+{% block header %}{% include "partials/public_nav.html" with active_nav='guides' %}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ==========================================================================
+   PAGE LAYER — everything is scoped under .gs-page so no other page is
+   affected. Only the 3D / reveal / focus behaviour lives here; colours,
+   spacing and typography come from the site's own Tailwind utilities.
+   ========================================================================== */
+html:has(body.gs-page) { scroll-behavior: smooth; }
+/* Anchored sections must clear the sticky 56px nav so nothing hides under it. */
+.gs-page .gs-anchor { scroll-margin-top: 5.5rem; }
+.gs-page a:focus-visible,
+.gs-page button:focus-visible {
+  outline: 2px solid #10b98e;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* ---------- HERO visual: 3D invoice card stack ---------- */
+/* Column, not row: the caption has to stay out of the deck's width budget or
+   it shrink-wraps the stage and the 3D projection clips the floating chip. */
+.gs-visual { position: relative; display: flex; flex-direction: column; align-items: center; }
+/* The width budget lives on .gs-bob: as a flex item it resolves shrink-to-fit,
+   so a max-width on the inner stage alone would never engage. */
+.gs-bob { width: 100%; max-width: 25rem; animation: gs-bob 7.5s ease-in-out infinite; }
+@keyframes gs-bob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -12px, 0); }
+}
+.gs-stage { position: relative; width: 100%; perspective: 1300px; }
+.gs-stack {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--gs-rx, 6deg)) rotateY(var(--gs-ry, -16deg));
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.gs-sheet {
+  position: relative;
+  border-radius: 1.25rem;
+  background: #fff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 28px 50px -22px rgba(15, 23, 42, 0.28),
+    0 8px 20px -12px rgba(16, 185, 142, 0.18);
+}
+/* Stacked sheets behind the invoice give the deck real depth. */
+.gs-back { position: absolute; inset: 0; border-radius: 1.25rem; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 20px 40px -26px rgba(15, 23, 42, 0.22); }
+.gs-back--1 { transform: translate3d(14px, 16px, -46px); }
+.gs-back--2 { transform: translate3d(28px, 32px, -92px); opacity: 0.6; }
+/* Floating chips sit in front of the sheet (positive translateZ). */
+.gs-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.9rem;
+  background: #fff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 18px 32px -18px rgba(15, 23, 42, 0.35);
+  transform: translateZ(72px);
+}
+.gs-chip--validated { left: -1.1rem; top: -1.5rem; }
+.gs-badge-check {
+  position: absolute;
+  right: -0.75rem;
+  bottom: 2.75rem;
+  display: grid;
+  place-items: center;
+  height: 2.9rem;
+  width: 2.9rem;
+  border-radius: 9999px;
+  background: linear-gradient(140deg, #10b98e, #34d399);
+  color: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 14px 26px -10px rgba(16, 185, 142, 0.7);
+  transform: translateZ(100px);
+}
+
+/* ---------- Step / requirement cards: subtle 3D lift on hover ---------- */
+.gs-tilt { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+@media (hover: hover) and (min-width: 768px) {
+  .gs-tilt:hover {
+    transform: perspective(760px) rotateX(3deg) rotateY(-2deg) translateY(-6px);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 30px 52px -24px rgba(15, 23, 42, 0.26);
+  }
+}
+
+/* ---------- Scroll reveals (JS adds the hidden state, never the reverse) ---------- */
+html.gs-js .gs-page .gs-reveal-anim { transition: opacity 0.7s ease, transform 0.7s ease; }
+html.gs-js .gs-page .gs-reveal-hidden { opacity: 0; transform: translateY(20px); }
+html.gs-js .gs-page .gs-reveal-anim.gs-reveal-visible { opacity: 1; transform: translateY(0); }
+
+/* ---------- Small screens: keep the deck inside the viewport ---------- */
+/* Perspective + translateZ push floating elements outward, so on narrow
+   screens the chip / badge straddle the sheet corners from *inside* the stage
+   and come closer to the camera plane (nothing may cross the viewport edge). */
+@media (max-width: 640px) {
+  .gs-bob { max-width: 19rem; }
+  .gs-stack { transform: rotateX(var(--gs-rx, 6deg)) rotateY(var(--gs-ry, -10deg)); }
+  .gs-back--1 { transform: translate3d(9px, 11px, -46px); }
+  .gs-back--2 { transform: translate3d(18px, 22px, -92px); }
+  .gs-chip { transform: translateZ(40px); }
+  .gs-chip--validated { left: 1rem; top: -1.35rem; }
+  .gs-badge-check { right: 1rem; bottom: -1.35rem; transform: translateZ(56px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.gs-page) { scroll-behavior: auto; }
+  .gs-bob { animation: none; }
+  .gs-stack, .gs-tilt { transition: none; }
+  .gs-tilt:hover { transform: none; }
+  html.gs-js .gs-page .gs-reveal-anim { transition: none; }
+  html.gs-js .gs-page .gs-reveal-hidden { opacity: 1; transform: none; }
+}
+</style>
+{% endblock %}
+
+{% block page_content %}
+{% comment %}
+  Single source for the pre-filled WhatsApp message on this page. Raw text
+  (line breaks are %0A, spaces are %20 so WhatsApp keeps them):
+
+    Hello, I want to create my Invoxa account.
+
+    FBR NTN / CNIC:
+    FBR (IRIS) Password:
+    OTP contact person (name and number):
+
+  Regenerate with: python -c "from urllib.parse import quote; print(quote(msg))"
+{% endcomment %}
+{% with wa_href="https://wa.me/923253260029?text=Hello%2C%20I%20want%20to%20create%20my%20Invoxa%20account.%0A%0AFBR%20NTN%20%2F%20CNIC%3A%20%0AFBR%20%28IRIS%29%20Password%3A%20%0AOTP%20contact%20person%20%28name%20and%20number%29%3A%20" %}
+<main class="bg-slate-50 font-sans text-slate-900" role="main">
+
+  <!-- ============================ ===== 1. HERO ===== ============================ -->
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 mx-auto h-72 max-w-4xl rounded-full bg-brand/10 blur-3xl" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-emerald-100/70 blur-3xl" aria-hidden="true"></div>
+
+    <div class="relative mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:pb-24 lg:pt-16">
+      <div class="gs-reveal">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+          Getting started with Invoxa
+        </span>
+
+        <h1 class="landing-h1 mt-5 max-w-2xl text-4xl text-slate-900 sm:text-5xl lg:text-[3.2rem]">
+          Create your Invoxa account in <span class="landing-accent">3 easy steps</span>.
+        </h1>
+
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-slate-500 sm:text-lg">
+          We set up your account for you. Just keep your FBR details ready and message us on WhatsApp.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href="{{ wa_href }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-slate-800 hover:shadow-lg">
+            <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 text-brand" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.81 14.12c-.25.7-1.45 1.34-2.03 1.43-.51.08-1.17.11-1.89-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.13.63-.08.17-.2.73-.85.92-1.14.2-.3.39-.24.66-.15.27.1 1.71.81 2.01.95.29.15.49.22.56.34.07.12.07.7-.18 1.4z"/></svg>
+            Message us on WhatsApp
+          </a>
+          <a href="#what-you-need" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-all duration-200 hover:scale-[1.03] hover:bg-slate-100 hover:shadow-sm">
+            See what you need
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-brand" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
+          <a href="tel:+923253260029" class="text-sm font-semibold text-slate-500 underline-offset-4 transition-colors hover:text-slate-900 hover:underline">or call 0325 3260029</a>
+        </div>
+
+        <div class="mt-6 max-w-xl rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <p class="text-sm leading-relaxed text-slate-600">A message with these fields will open in WhatsApp. Fill them in and send.</p>
+          <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
+            <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>FBR NTN / CNIC</li>
+            <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>IRIS password</li>
+            <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>OTP contact person</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3D floating invoice mock-up (illustrative data) -->
+      <div class="gs-visual gs-reveal">
+        <div class="gs-bob">
+          <div class="gs-stage" role="img" aria-label="Illustration of an Invoxa sales tax invoice card floating in 3D, with an FBR Validated chip and a green tick badge.">
+            <div class="gs-stack" data-gs-stack>
+              <span class="gs-back gs-back--2" aria-hidden="true"></span>
+              <span class="gs-back gs-back--1" aria-hidden="true"></span>
+
+              <div class="gs-sheet px-6 pb-6 pt-12">
+                <div class="flex items-start justify-between gap-4">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Ahmed Traders (Pvt) Ltd</p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">NTN 1234567-8 · Sales tax invoice</p>
+                  </div>
+                  <span class="rounded-full bg-brand-light px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">Submitted</span>
+                </div>
+
+                <div class="mt-5 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px]">
+                  <span class="font-mono font-semibold text-slate-700">INV-10294</span>
+                  <span class="text-slate-500">26 Oct 2026 · 14:02</span>
+                </div>
+
+                <ul class="mt-4 space-y-2.5">
+                  <li class="flex items-center justify-between text-[11px]">
+                    <span class="text-slate-600">Steel pipes, 2 inch</span>
+                    <span class="font-semibold text-slate-900">Rs 480,000</span>
+                  </li>
+                  <li class="flex items-center justify-between text-[11px]">
+                    <span class="text-slate-600">Galvanized sheets</span>
+                    <span class="font-semibold text-slate-900">Rs 215,000</span>
+                  </li>
+                </ul>
+
+                <div class="mt-4 space-y-2 border-t border-slate-200 pt-4 text-[11px]">
+                  <div class="flex items-center justify-between text-slate-500"><span>Taxable value</span><span class="font-semibold text-slate-700">Rs 695,000</span></div>
+                  <div class="flex items-center justify-between text-slate-500"><span>Sales tax @ 18%</span><span class="font-semibold text-slate-700">Rs 125,100</span></div>
+                  <div class="flex items-center justify-between text-slate-900"><span class="font-bold">Total</span><span class="font-bold">Rs 820,100</span></div>
+                </div>
+
+                <div class="mt-5 flex items-center gap-2.5 rounded-xl bg-slate-900 px-3.5 py-3">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-brand" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 1 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <span>
+                    <span class="block text-[11px] font-bold text-white">FBR accepted this invoice</span>
+                    <span class="block text-[10px] text-slate-400">SHA-256 signed · ready for production</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="gs-chip gs-chip--validated">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+                </span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-900">FBR Validated</span>
+                  <span class="block text-[11px] text-slate-500">INV-10294 accepted</span>
+                </span>
+              </div>
+
+              <span class="gs-badge-check" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="mt-8 text-center text-[11px] font-medium uppercase tracking-wider text-slate-400">Illustrative invoice preview</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================== ===== 2. WHAT YOU NEED ===== ====================== -->
+  <section id="what-you-need" class="gs-anchor border-t border-slate-200 bg-white">
+    <div class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div class="gs-reveal mx-auto max-w-2xl text-center">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">Before you start</span>
+        <h2 class="landing-h2 mt-4 text-3xl text-slate-900 sm:text-4xl">What you need before you start</h2>
+        <p class="mt-4 text-base leading-relaxed text-slate-500">Three things. Keep them handy and the setup is a single WhatsApp message.</p>
+      </div>
+
+      <div data-stagger class="mt-12 grid gap-5 md:grid-cols-3">
+        <article class="gs-tilt gs-reveal rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
+          <div class="flex items-start justify-between gap-4">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span class="landing-h2 text-3xl text-slate-200" aria-hidden="true">01</span>
+          </div>
+          <h3 class="landing-h3 mt-5 text-lg text-slate-900">FBR IRIS portal account</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-500">You must already have an IRIS portal account with FBR. It does not need to be set up for e-invoicing — it just needs to exist.</p>
+        </article>
+
+        <article class="gs-tilt gs-reveal rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
+          <div class="flex items-start justify-between gap-4">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <span class="landing-h2 text-3xl text-slate-200" aria-hidden="true">02</span>
+          </div>
+          <h3 class="landing-h3 mt-5 text-lg text-slate-900">NTN / CNIC and IRIS password</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-500">Your NTN or CNIC number — the one you use to log in to IRIS — and your IRIS portal password.</p>
+        </article>
+
+        <article class="gs-tilt gs-reveal rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
+          <div class="flex items-start justify-between gap-4">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-light text-emerald-700" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+            </span>
+            <span class="landing-h2 text-3xl text-slate-200" aria-hidden="true">03</span>
+          </div>
+          <h3 class="landing-h3 mt-5 text-lg text-slate-900">FBR-registered mobile number</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-500">The mobile number registered with FBR must be with you (or with your contact person) and online, because FBR sends an OTP to it during setup.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ===== 3. HOW IT WORKS ===== ======================== -->
+  <section id="how-it-works" class="gs-anchor border-y border-slate-200 bg-slate-50">
+    <div class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div class="gs-reveal mx-auto max-w-2xl text-center">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">How it works</span>
+        <h2 class="landing-h2 mt-4 text-3xl text-slate-900 sm:text-4xl">Three steps, and we do the heavy lifting.</h2>
+        <p class="mt-4 text-base leading-relaxed text-slate-500">You send the details once. We build the account and connect it to FBR.</p>
+      </div>
+
+      <div id="steps-track" class="gs-reveal relative mt-12">
+        <span class="steps-line steps-line-h" aria-hidden="true"><span class="steps-line-fill"></span></span>
+        <span class="steps-line steps-line-v" aria-hidden="true"><span class="steps-line-fill"></span></span>
+        <ol class="grid gap-10 md:grid-cols-3 md:gap-6">
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num landing-h2 text-4xl">01</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Message us on WhatsApp</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Tap the button and a ready-made message opens in WhatsApp.</p>
+            <a href="{{ wa_href }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition-colors hover:text-emerald-800">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.81 14.12c-.25.7-1.45 1.34-2.03 1.43-.51.08-1.17.11-1.89-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.13.63-.08.17-.2.73-.85.92-1.14.2-.3.39-.24.66-.15.27.1 1.71.81 2.01.95.29.15.49.22.56.34.07.12.07.7-.18 1.4z"/></svg>
+              Open the message
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </li>
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num landing-h2 text-4xl">02</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Send your details</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Fill in the FBR NTN / CNIC, your IRIS password, and the OTP contact person — yourself, or the person whose number is registered with FBR. They must be online to share the OTP.</p>
+          </li>
+          <li class="step relative pl-9 md:pl-0">
+            <span class="step-num landing-h2 text-4xl">03</span>
+            <h3 class="landing-h3 mt-3 text-base text-slate-900">Your account is ready</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Done within 24 hours if FBR responds quickly, and in 1-2 days at most.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ===== 4. OTP INFO + TIMELINE BADGE ===== ================= -->
+  <section class="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <div class="gs-reveal mx-auto max-w-3xl">
+      <div class="rounded-2xl border border-emerald-200 bg-white p-7 shadow-sm sm:p-9">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-light text-emerald-700" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+          </span>
+          <div>
+            <h2 class="landing-h3 text-xl text-slate-900">Who should be online for the OTP?</h2>
+            <p class="mt-3 text-base leading-relaxed text-slate-600">If you are the contact person, great. If not, make sure the person whose mobile number is registered with FBR is available and online when we ask for the OTP.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-8 flex justify-center">
+        <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-center text-sm font-semibold text-slate-700 shadow-sm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-brand" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Account ready in 24 hours (maximum 1-2 days, depending on FBR).
+        </span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ========================== ===== 5. FINAL CTA ===== ========================== -->
+  <section class="gs-reveal mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6 lg:px-8 lg:pb-24">
+    <div class="mx-auto max-w-3xl rounded-2xl border border-brand/40 bg-brand-light px-6 py-14 text-center shadow-[0_0_60px_-15px_rgba(16,185,142,0.35)] sm:px-14">
+      <h2 class="landing-h2 text-3xl text-slate-900 sm:text-4xl">Ready? Let's create your account.</h2>
+      <p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-600">Send the message and we take it from there — setup, FBR connection and your first invoice.</p>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <a href="{{ wa_href }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:scale-[1.03] hover:bg-slate-800 hover:shadow-lg">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4 text-brand" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.81 14.12c-.25.7-1.45 1.34-2.03 1.43-.51.08-1.17.11-1.89-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.13.63-.08.17-.2.73-.85.92-1.14.2-.3.39-.24.66-.15.27.1 1.71.81 2.01.95.29.15.49.22.56.34.07.12.07.7-.18 1.4z"/></svg>
+          Message us on WhatsApp
+        </a>
+        <a href="tel:+923253260029" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-100">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-brand" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.897.339 1.84.573 2.8.7A2 2 0 0 1 22 16.92z"/></svg>
+          0325 3260029
+        </a>
+      </div>
+      <p class="mt-5 text-xs text-slate-500">A message with these fields will open in WhatsApp. Fill them in and send.</p>
+    </div>
+  </section>
+</main>
+
+{% include "partials/public_footer.html" %}
+{% include "partials/whatsapp_float.html" with wa_href=wa_href %}
+
+<script>
+  (function () {
+    'use strict';
+    /* Marks JS availability so reveal-hidden content never strands no-JS users. */
+    document.documentElement.classList.add('gs-js');
+
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hasIO = 'IntersectionObserver' in window;
+
+    /* Scroll-triggered reveals — same approach as the homepage: JS hides each
+       .gs-reveal element, reveals it on viewport entry, staggers groups, and
+       strips the classes afterwards so the card's own hover takes over. */
+    var reveals = Array.prototype.slice.call(document.querySelectorAll('.gs-reveal'));
+    var pending = [];
+
+    function showElement(el) {
+      if (!el.classList.contains('gs-reveal-hidden')) { return; }
+      el.classList.add('gs-reveal-visible');
+      var index = pending.indexOf(el);
+      if (index > -1) { pending.splice(index, 1); }
+      var delay = parseFloat(el.style.transitionDelay) || 0;
+      setTimeout(function () {
+        el.classList.remove('gs-reveal-anim', 'gs-reveal-hidden', 'gs-reveal-visible');
+        el.style.transitionDelay = '';
+      }, 900 + delay);
+    }
+
+    function revealVisibleNow() {
+      var vh = window.innerHeight;
+      pending.slice().forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.92 && rect.bottom > 0) { showElement(el); }
+      });
+    }
+
+    if (!reduceMotion && hasIO) {
+      Array.prototype.slice.call(document.querySelectorAll('[data-stagger]')).forEach(function (group) {
+        Array.prototype.slice.call(group.querySelectorAll('.gs-reveal')).forEach(function (el, i) {
+          el.style.transitionDelay = i * 80 + 'ms';
+        });
+      });
+      reveals.forEach(function (el) {
+        el.classList.add('gs-reveal-anim', 'gs-reveal-hidden');
+        pending.push(el);
+      });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) { return; }
+          observer.unobserve(entry.target);
+          showElement(entry.target);
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach(function (el) { observer.observe(el); });
+      /* Fail-safes so nothing can stay hidden if entries are missed. */
+      setTimeout(revealVisibleNow, 600);
+      setTimeout(revealVisibleNow, 2500);
+    }
+
+    /* Steps connector: fill length tracks real scroll progress through the
+       section (shared .steps-line / .step-num layer from built.css). */
+    var stepsTrack = document.getElementById('steps-track');
+    var steps = stepsTrack ? Array.prototype.slice.call(stepsTrack.querySelectorAll('.step')) : [];
+    function updateSteps() {
+      if (!stepsTrack) { return; }
+      var p;
+      if (reduceMotion) {
+        p = 1;
+      } else {
+        var rect = stepsTrack.getBoundingClientRect();
+        var vh = window.innerHeight;
+        var start = vh * 0.85;
+        var end = vh * 0.4;
+        p = (start - rect.top) / (rect.height + start - end);
+        p = Math.min(1, Math.max(0, p));
+      }
+      stepsTrack.style.setProperty('--steps-progress', p.toFixed(4));
+      steps.forEach(function (li, i) {
+        li.classList.toggle('is-active', p >= (i + 0.6) / steps.length);
+      });
+    }
+
+    /* Mouse-parallax tilt on the hero deck — desktop pointers only, and never
+       under prefers-reduced-motion. rAF-coalesced so mousemove stays cheap. */
+    var stack = document.querySelector('[data-gs-stack]');
+    var canTilt = stack && !reduceMotion &&
+      window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches;
+    var frame = null;
+    var target = { rx: 6, ry: -16 };
+
+    function applyTilt() {
+      frame = null;
+      stack.style.setProperty('--gs-rx', target.rx.toFixed(2) + 'deg');
+      stack.style.setProperty('--gs-ry', target.ry.toFixed(2) + 'deg');
+    }
+
+    if (canTilt) {
+      window.addEventListener('mousemove', function (e) {
+        var rect = stack.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        /* Normalised distance from the card centre, clamped to +-1. */
+        var nx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth / 2)));
+        var ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight / 2)));
+        target.rx = 6 + -ny * 5;
+        target.ry = -16 + nx * 7;
+        if (!frame) { frame = requestAnimationFrame(applyTilt); }
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', function () {
+        target = { rx: 6, ry: -16 };
+        if (!frame) { frame = requestAnimationFrame(applyTilt); }
+      });
+    }
+
+    function onScroll() {
+      updateSteps();
+      if (pending.length) { revealVisibleNow(); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+  })();
+</script>
+{% endwith %}
+{% endblock %}

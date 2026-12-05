@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Add customer | Invoxa{% endblock %}
+{% block main_content %}<section class="dashboard-head"><div><h1>{% if customer %}Update customer{% else %}New customer{% endif %}</h1><p class="muted">Save the details that should be consistent every time this customer appears on an invoice.</p></div></section><div class="mx-auto w-full max-w-2xl"><div class="form-panel"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button button-primary" type="submit">{% if customer %}Update customer{% else %}Save customer{% endif %} <span>-></span></button></form><a class="text-link" href="{% url 'customers:list' %}"><- Back to customers</a></div></div>{% endblock %}

@@ -1,0 +1,47 @@
+{
+  "id": "SN006",
+  "name": "SN006",
+  "sourceFile": "SN006-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 4000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-07-01",
+      "sellerBusinessName": "Company name",
+      "sellerNTNCNIC": "8885801",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "2046004",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "invoiceRefNo": "SI-20250515-001",
+      "scenarioId": "SN006",
+      "buyerRegistrationType": "Registered",
+      "items": [
+        {
+          "hsCode": "0102.2930",
+          "productDescription": "product Description41",
+          "rate": "Exempt",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 1,
+          "totalValues": 0,
+          "valueSalesExcludingST": 10,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 0,
+          "salesTaxWithheldAtSource": 50.23,
+          "extraTax": "",
+          "furtherTax": 120,
+          "sroScheduleNo": "6th Schd Table I",
+          "fedPayable": 50.36,
+          "discount": 56.36,
+          "saleType": "Exempt goods",
+          "sroItemSerialNo": "100"
+        }
+      ]
+    }
+  }
+}
