@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} | Invoxa Guides{% endblock %}
+{% block meta_description %}
+<meta name="description" content="{{ post.meta_description|default:post.title }}" />
+{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ post.title }}{% endblock %}
+{% block og_description %}{{ post.meta_description|default:post.title }}{% endblock %}
+{% block twitter_title %}{{ post.title }}{% endblock %}
+{% block twitter_description %}{{ post.meta_description|default:post.title }}{% endblock %}
+
+{% block header %}{% include "partials/public_nav.html" with nav_container="max-w-5xl" %}{% endblock %}
+
+{% block page_content %}
+<main class="bg-slate-50 font-sans text-slate-900" role="main">
+  <article class="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+    <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+      <a class="inline-flex items-center gap-1.5 transition-colors hover:text-emerald-800" href="{% url 'guides:list' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        Invoxa Guides
+      </a>
+    </p>
+    {# max-w-none undoes app.css's legacy `h1 { max-width: 11ch }`; article titles are long and would otherwise stack one or two words per line. #}
+    <h1 class="landing-h1 mt-4 max-w-none text-4xl text-slate-900 sm:text-5xl">{{ post.title }}</h1>
+    <time class="mt-3 block text-xs font-semibold uppercase tracking-wider text-slate-400" datetime="{{ post.published_at|date:'c' }}">
+      Published {{ post.published_at|date:"j M Y" }}
+    </time>
+
+    {% if post.cover_image %}
+    <img class="mt-8 w-full rounded-2xl border border-slate-200/80 shadow-sm"
+         src="{{ post.cover_image.url }}" alt="{{ post.title }}" loading="lazy" />
+    {% endif %}
+
+    <div class="mt-8 space-y-4 text-base leading-relaxed text-slate-600">
+      {{ post.content|linebreaks }}
+    </div>
+
+    <nav class="mt-12 flex flex-wrap gap-3 border-t border-slate-200 pt-6" aria-label="Guide navigation">
+      <a class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100" href="{% url 'guides:list' %}">
+        &larr; All guides
+      </a>
+      <a class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800" href="{% url 'accounts:setup_guide' %}">
+        Set up Invoxa
+      </a>
+    </nav>
+  </article>
+</main>
+{% endblock %}

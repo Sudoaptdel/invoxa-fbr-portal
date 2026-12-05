@@ -1,0 +1,501 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Invoxa — FBR Digital Invoicing Software for Pakistan{% endblock %}</title>
+    {% block meta_description %}
+    <meta name="description" content="Invoxa is sales tax invoice software for Pakistan: create, validate and submit FBR digital invoices with PRAL/FBR integration in one calm workspace." />
+    {% endblock %}
+    <link rel="canonical" href="{% block canonical_url %}{{ seo_canonical }}{% endblock %}" />
+    {% block meta_robots %}{% if seo_noindex %}<meta name="robots" content="noindex, nofollow" />{% endif %}{% endblock %}
+    {% block og_tags %}
+    <meta property="og:site_name" content="Invoxa" />
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
+    <meta property="og:title" content="{% block og_title %}Invoxa — FBR Digital Invoicing Software for Pakistan{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}Invoxa is sales tax invoice software for Pakistan: create, validate and submit FBR digital invoices with PRAL/FBR integration in one calm workspace.{% endblock %}" />
+    <meta property="og:url" content="{% block og_url %}{{ seo_canonical }}{% endblock %}" />
+    <meta property="og:image" content="{% block og_image %}{{ seo_site_url }}{% static 'img/og-default.png' %}{% endblock %}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{% block twitter_title %}Invoxa — FBR Digital Invoicing Software for Pakistan{% endblock %}" />
+    <meta name="twitter:description" content="{% block twitter_description %}Invoxa is sales tax invoice software for Pakistan: create, validate and submit FBR digital invoices with PRAL/FBR integration in one calm workspace.{% endblock %}" />
+    <meta name="twitter:image" content="{% block twitter_image %}{{ seo_site_url }}{% static 'img/og-default.png' %}{% endblock %}" />
+    {% endblock %}
+    {% block jsonld %}<script type="application/ld+json">{{ seo_jsonld_site }}</script>{% endblock %}
+    {# Stable root /favicon.ico is the primary icon Google keys on; the sized PNGs below are the modern, high-resolution set derived from the square brand mark. #}
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="96x96" href="{% static 'img/favicon-96x96.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}" />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      if (localStorage.getItem("invoxa-theme") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    </script>
+    <link rel="stylesheet" href="{% static 'css/built.css' %}" />
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body class="{% block body_class %}{% if request.user.is_authenticated and request.resolver_match.url_name != 'landing' %}app-layout{% else %}public-layout{% endif %}{% endblock %}">
+
+    {% block header %}
+    {% if request.user.is_authenticated and request.resolver_match.url_name != 'landing' %}
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-inner">
+        <!-- Logo -->
+        <a class="sidebar-brand" href="{% url 'accounts:dashboard' %}" aria-label="Invoxa Dashboard">
+          <img class="brand-logo brand-logo--sm" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+        </a>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav" role="navigation" aria-label="Sidebar navigation">
+          <ul class="nav-list" role="list">
+            <!-- Dashboard -->
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}nav-link--active{% endif %}"
+                 href="{% url 'accounts:dashboard' %}"
+                 data-nav-path="dashboard">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span class="nav-label">Dashboard</span>
+              </a>
+            </li>
+
+            <!-- Invoices (expandable) -->
+            <li class="nav-item nav-group">
+              <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-invoices" data-nav-group="invoices">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span class="nav-label">Invoices</span>
+                <svg class="nav-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <ul id="nav-invoices" class="nav-sublist" role="list" hidden>
+                 <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'create' and 'invoices' in request.resolver_match.namespace %}nav-sublink--active{% endif %}"
+                     href="{% url 'invoices:create' %}"
+                     data-nav-path="invoices/create">Create Invoice</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'drafts' %}nav-sublink--active{% endif %}"
+                  href="{% url 'invoices:drafts' %}"
+                  data-nav-path="invoices/drafts">Drafts</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'submitted' %}nav-sublink--active{% endif %}"
+                     href="{% url 'invoices:submitted' %}"
+                     data-nav-path="invoices/submitted">Submitted Invoices</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'list' and 'invoices' in request.resolver_match.namespace %}nav-sublink--active{% endif %}"
+                     href="{% url 'invoices:list' %}"
+                     data-nav-path="invoices/list">Invoice History</a>
+                </li>
+               
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'bulk_import' %}nav-sublink--active{% endif %}"
+                     href="{% url 'invoices:bulk_import' %}"
+                     data-nav-path="invoices/import">Import Invoices</a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- Master Data (expandable) -->
+            <li class="nav-item nav-group">
+              <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-master" data-nav-group="master">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                <span class="nav-label">Master Data</span>
+                <svg class="nav-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <ul id="nav-master" class="nav-sublist" role="list" hidden>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'list' and 'customers' in request.resolver_match.namespace %}nav-sublink--active{% endif %}"
+                     href="{% url 'customers:list' %}"
+                     data-nav-path="master/customers">Customers</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'list' and 'products' in request.resolver_match.namespace %}nav-sublink--active{% endif %}"
+                     href="{% url 'products:list' %}"
+                     data-nav-path="master/products">Products</a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- Settings (expandable) -->
+            <li class="nav-item nav-group">
+              <button class="nav-group-toggle" type="button" aria-expanded="false" aria-controls="nav-settings" data-nav-group="settings">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span class="nav-label">Settings</span>
+                <svg class="nav-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <ul id="nav-settings" class="nav-sublist" role="list" hidden>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'settings' and 'companies' in request.resolver_match.namespace %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:settings' %}"
+                     data-nav-path="settings/profile">Company Profile</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'invoice_settings' %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:invoice_settings' %}"
+                     data-nav-path="settings/invoice">Invoice Settings</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'sale_type_settings' %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:sale_type_settings' %}"
+                     data-nav-path="settings/sale-types">Sale Type</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'connection' %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:connection' %}"
+                     data-nav-path="settings/connection">Connection</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'integrations' or request.resolver_match.url_name == 'sync_activity' %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:integrations' %}"
+                     data-nav-path="settings/integrations">Integrations</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'workstations' %}nav-sublink--active{% endif %}"
+                     href="{% url 'companies:workstations' %}"
+                     data-nav-path="settings/workstations">Workstation Names</a>
+                </li>
+                <li class="nav-sublist-item">
+                  <a class="nav-sublink {% if request.resolver_match.url_name == 'password_change' %}nav-sublink--active{% endif %}"
+                     href="{% url 'accounts:password_change' %}"
+                     data-nav-path="settings/password">Change Password</a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- Compliance & Disclaimer -->
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'compliance' %}nav-link--active{% endif %}"
+                 href="{% url 'accounts:compliance' %}"
+                 data-nav-path="compliance">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="12 11 12 16 16 16"/></svg>
+                <span class="nav-label">Compliance & Disclaimer</span>
+              </a>
+            </li>
+
+            {% if request.user.is_staff %}
+            <!-- Admin: FBR connection management & sandbox scenario testing -->
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.namespace == 'fbr' %}nav-link--active{% endif %}"
+                 href="{% url 'fbr:connection_list' %}"
+                 data-nav-path="fbr-connections">
+                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7V3M15 7V3"/><path d="M7 7h10v4a5 5 0 0 1-5 5 5 5 0 0 1-5-5V7z"/><path d="M12 16v5"/></svg>
+                <span class="nav-label">FBR Connections</span>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+
+        <!-- Sidebar footer -->
+        <div class="sidebar-footer">
+          <div class="sidebar-user">
+            <span class="sidebar-user-name">{{ request.user.get_full_name|default:request.user.email }}</span>
+            <span class="sidebar-user-company">{{ request.user.company.legal_name }}</span>
+          </div>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button class="sidebar-logout" type="submit">Logout</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile sidebar overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Main layout wrapper -->
+    <div class="app-main">
+      <!-- Top bar -->
+      <header class="topbar" role="banner">
+        <button id="sidebar-toggle" class="topbar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg class="topbar-toggle-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <div class="topbar-breadcrumb" aria-label="Breadcrumb">
+          {% block breadcrumb %}{% endblock %}
+        </div>
+
+        <div class="topbar-actions">
+          <form class="topbar-search" role="search" action="{% url 'invoices:list' %}" method="get">
+            <svg class="topbar-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="topbar-search-input" type="search" name="q" value="{{ search_query|default:'' }}" placeholder="Search invoices…" aria-label="Search invoices" />
+          </form>
+
+          <a class="topbar-icon-btn" href="{% url 'invoices:list' %}" aria-label="Notifications">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </a>
+
+          <button id="theme-toggle" class="topbar-icon-btn" type="button" aria-label="Toggle dark mode">
+            <svg class="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+
+          <form class="topbar-logout-form" method="post" action="{% url 'accounts:logout' %}" onsubmit="return confirm('Are you sure you want to log out?');">
+            {% csrf_token %}
+            <button class="topbar-icon-btn topbar-logout-btn" type="submit" aria-label="Log out">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </form>
+
+          <div class="topbar-company" title="{{ request.user.company.legal_name }}">
+            <span class="topbar-company-name">{{ request.user.company.legal_name|truncatechars:28 }}</span>
+          </div>
+
+          <div class="topbar-account" role="menubar">
+            <button id="account-menu-toggle" class="account-menu-toggle" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="account-menu" aria-label="Account menu">
+              <span class="account-avatar" aria-hidden="true">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</span>
+            </button>
+            <div id="account-menu" class="account-menu" role="menu" hidden>
+              <a class="account-menu-item" role="menuitem" href="{% url 'accounts:password_change' %}">Change Password</a>
+            </div>
+          </div>
+        </div>
+      </header>
+      <!-- NOTE: .app-main is closed after the <footer> below, once the
+           authenticated main/footer content has been rendered. -->
+
+      {% else %}
+      <!-- Public layout header -->
+      <header class="site-header">
+        <a class="brand" href="{% url 'accounts:landing' %}"
+          ><img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" /></a
+        >
+        <nav class="main-nav">
+          <a href="{% url 'accounts:landing' %}">Home</a>
+          <a href="{% url 'accounts:landing' %}#pricing">Pricing</a>
+          <a href="{% url 'accounts:landing' %}#features">Features</a>
+          <a href="{% url 'accounts:setup_guide' %}">Setup Guide</a>
+          <a href="{% url 'guides:list' %}">Guides</a>
+          <a class="nav-contact" href="mailto:support@invoxa.codinglayers.tech">Contact us</a>
+          <a href="{% url 'accounts:login' %}">Sign in</a>
+          <a class="nav-cta" href="{% url 'accounts:register' %}">Get started <span>↗</span></a>
+        </nav>
+      </header>
+      {% endif %}
+    {% endblock %}
+
+    {% block page_content %}
+    {% if request.user.is_authenticated and request.resolver_match.url_name != 'landing' %}
+    <!-- Authenticated page content -->
+    <main class="page-shell" id="main-content" role="main">
+      {% block page_messages %}
+      {% if messages %}
+      <section class="messages-stack" aria-live="polite">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% endblock %}
+    {% else %}
+    <main class="page-shell public-shell">
+      {% block page_messages_public %}
+      {% if messages %}
+      <section class="messages-stack">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% endblock %}
+    {% endif %}
+      {% block main_content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <span>INVOXA / DIGITAL FBR INVOICES SOLUTION</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>Built for clarity.</span>
+    </footer>
+    {% if request.user.is_authenticated and request.resolver_match.url_name != 'landing' %}
+    {% block app_main_close %}</div><!-- /.app-main -->{% endblock %}
+    {% endif %}
+    {% endblock %}
+
+    <!-- Inline script for sidebar interactions (no external dependency) -->
+    <script>
+      (function() {
+        'use strict';
+
+        // State
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const main = document.getElementById('main-content');
+        const accountMenuToggle = document.getElementById('account-menu-toggle');
+        const accountMenu = document.getElementById('account-menu');
+        const navGroups = document.querySelectorAll('.nav-group');
+        const navGroupToggles = document.querySelectorAll('.nav-group-toggle');
+
+        // Mobile breakpoint
+        const MOBILE_BREAKPOINT = 1024;
+
+        // Public pages (e.g. the landing page) override the layout blocks and
+        // have no sidebar/app chrome — skip all sidebar wiring there.
+        if (!sidebar) {
+          return;
+        }
+
+        // Initialize sidebar state — groups start collapsed by default,
+        // except the group containing the currently active page, which is
+        // auto-expanded so the active sub-item is always visible.
+        function initSidebarState() {
+          navGroupToggles.forEach(toggle => {
+            const sublist = document.getElementById(toggle.getAttribute('aria-controls'));
+            if (sublist && sublist.querySelector('.nav-sublink--active')) {
+              toggle.setAttribute('aria-expanded', 'true');
+              sublist.hidden = false;
+            }
+          });
+        }
+
+        // Save sidebar state
+        function saveSidebarState() {
+          const state = {};
+          navGroupToggles.forEach(toggle => {
+            state[toggle.dataset.navGroup] = toggle.getAttribute('aria-expanded') === 'true';
+          });
+          sessionStorage.setItem('sidebarState', JSON.stringify(state));
+        }
+
+        // Toggle sidebar on mobile
+        function toggleSidebar(open) {
+          const isOpen = open !== undefined ? open : sidebar.getAttribute('aria-hidden') === 'true';
+          if (isOpen) {
+            sidebar.setAttribute('aria-hidden', 'false');
+            overlay.setAttribute('aria-hidden', 'false');
+            sidebarToggle.setAttribute('aria-expanded', 'true');
+            document.body.style.overflow = 'hidden';
+          } else {
+            sidebar.setAttribute('aria-hidden', 'true');
+            overlay.setAttribute('aria-hidden', 'true');
+            sidebarToggle.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+          }
+        }
+
+        // Toggle nav group
+        function toggleNavGroup(toggle) {
+          const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+          const sublistId = toggle.getAttribute('aria-controls');
+          const sublist = document.getElementById(sublistId);
+
+          // Don't collapse if it contains the active page
+          const hasActiveChild = sublist && sublist.querySelector('.nav-sublink--active');
+
+          if (!isExpanded || !hasActiveChild) {
+            toggle.setAttribute('aria-expanded', String(!isExpanded));
+            if (sublist) sublist.hidden = isExpanded;
+            saveSidebarState();
+          }
+        }
+
+        // Handle account menu
+        function toggleAccountMenu(open) {
+          const isOpen = open !== undefined ? open : accountMenuToggle.getAttribute('aria-expanded') === 'true';
+          accountMenuToggle.setAttribute('aria-expanded', String(isOpen));
+          accountMenu.hidden = !isOpen;
+        }
+
+        // Close account menu on outside click
+        function handleOutsideClick(e) {
+          if (accountMenu && !accountMenu.hidden && !accountMenuToggle.contains(e.target) && !accountMenu.contains(e.target)) {
+            toggleAccountMenu(false);
+          }
+        }
+
+        // Close sidebar on mobile when clicking a link
+        function handleNavClick(e) {
+          const link = e.target.closest('.nav-link, .nav-sublink');
+          if (link && window.innerWidth < MOBILE_BREAKPOINT) {
+            toggleSidebar(false);
+          }
+        }
+
+        // Handle keyboard navigation
+        function handleKeydown(e) {
+          // Escape closes sidebar on mobile, account menu
+          if (e.key === 'Escape') {
+            if (window.innerWidth < MOBILE_BREAKPOINT && sidebar.getAttribute('aria-hidden') === 'false') {
+              toggleSidebar(false);
+            } else if (!accountMenu.hidden) {
+              toggleAccountMenu(false);
+              accountMenuToggle.focus();
+            }
+          }
+        }
+
+        // Initialize
+        function init() {
+          initSidebarState();
+
+          // Sidebar toggle
+          if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', () => toggleSidebar());
+          }
+
+          // Overlay click closes sidebar
+          if (overlay) {
+            overlay.addEventListener('click', () => toggleSidebar(false));
+          }
+
+          // Nav group toggles
+          navGroupToggles.forEach(toggle => {
+            toggle.addEventListener('click', () => toggleNavGroup(toggle));
+          });
+
+          // Nav link clicks (for mobile close)
+          document.addEventListener('click', handleNavClick);
+
+          // Account menu
+          if (accountMenuToggle) {
+            accountMenuToggle.addEventListener('click', () => toggleAccountMenu());
+          }
+          document.addEventListener('click', handleOutsideClick);
+
+          // Theme switch (light <-> dark, persisted)
+          const themeToggle = document.getElementById('theme-toggle');
+          if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+              const dark = document.documentElement.classList.toggle('dark');
+              try { localStorage.setItem('invoxa-theme', dark ? 'dark' : 'light'); } catch (e) { /* storage unavailable */ }
+            });
+          }
+
+          // Keyboard
+          document.addEventListener('keydown', handleKeydown);
+
+          // Resize handler
+          window.addEventListener('resize', () => {
+            if (window.innerWidth >= MOBILE_BREAKPOINT) {
+              toggleSidebar(false);
+            }
+          });
+
+          // Set initial aria-hidden on sidebar based on viewport
+          if (window.innerWidth < MOBILE_BREAKPOINT) {
+            sidebar.setAttribute('aria-hidden', 'true');
+          }
+        }
+
+        // Run on DOM ready
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', init);
+        } else {
+          init();
+        }
+      })();
+    </script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

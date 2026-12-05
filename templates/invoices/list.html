@@ -1,0 +1,545 @@
+{% extends "base.html" %}
+{% load invoice_format static %}
+{% block title %}{% if submitted_only %}Submitted Invoices{% elif rejected_only %}Rejected Invoices{% else %}Invoices{% endif %} | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">{% if submitted_only %}Submitted Invoices{% elif rejected_only %}Rejected Invoices{% elif ready_only %}Ready for FBR{% elif drafts_only %}Draft Invoices{% else %}Invoice History{% endif %}</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>{% if submitted_only %}Submitted Invoices{% elif rejected_only %}Rejected Invoices{% elif ready_only %}Ready for FBR{% elif drafts_only %}Draft Invoices{% else %}Invoice History{% endif %}</h1>
+    <p class="muted">
+      {% if submitted_only %}Invoices accepted by FBR, with the FBR invoice number assigned to each.{% elif rejected_only %}Invoices rejected by FBR and ready to be corrected and validated again.{% else %}Draft, review, and prepare sales records with the details that matter.{% endif %}
+    </p>
+  </div>
+  {% if submitted_only %}
+  <div class="head-actions">
+    <button type="button" id="export-excel" class="button button-primary" data-export-url="{% url 'invoices:submitted_export' %}" {% if not submitted_count %}disabled aria-disabled="true"{% endif %}>
+      Download Excel Report <span aria-hidden="true">&darr;</span>
+    </button>
+    <details class="report-panel">
+      <summary class="button button-quiet" data-report-url="{% url 'invoices:submitted_report' %}">Download Report <span aria-hidden="true">&#9662;</span></summary>
+      <div class="report-panel-body" id="report-panel">
+        <div class="report-presets" role="group" aria-label="Quick date presets">
+          <button type="button" class="button button-quiet button-sm" data-preset="this-month">This month</button>
+          <button type="button" class="button button-quiet button-sm" data-preset="last-month">Last month</button>
+          <button type="button" class="button button-quiet button-sm" data-preset="last-3-months">Last 3 months</button>
+          <button type="button" class="button button-quiet button-sm" data-preset="this-year">This year</button>
+        </div>
+        <div class="report-grid">
+          <div class="filter-field">
+            <label for="report-date-from">From</label>
+            <input type="date" id="report-date-from" name="report_from">
+          </div>
+          <div class="filter-field">
+            <label for="report-date-to">To</label>
+            <input type="date" id="report-date-to" name="report_to">
+          </div>
+          <div class="filter-field">
+            <span class="report-label" id="report-date-field-label">Filter by</span>
+            <div class="report-radio-row" role="radiogroup" aria-labelledby="report-date-field-label">
+              <label><input type="radio" name="report-date-field" value="submission" checked> Submission Date</label>
+              <label><input type="radio" name="report-date-field" value="invoice_date"> Invoice Date</label>
+            </div>
+          </div>
+          <div class="filter-field">
+            <label for="report-time-from">From time</label>
+            <input type="time" id="report-time-from" name="report_time_from" step="60">
+          </div>
+          <div class="filter-field">
+            <label for="report-time-to">To time</label>
+            <input type="time" id="report-time-to" name="report_time_to" step="60">
+          </div>
+          <div class="filter-field">
+            <label for="report-min-amount">Min amount</label>
+            <input type="number" id="report-min-amount" name="report_min" min="0" step="0.01" placeholder="e.g. 1000">
+          </div>
+          <div class="filter-field">
+            <label for="report-max-amount">Max amount</label>
+            <input type="number" id="report-max-amount" name="report_max" min="0" step="0.01" placeholder="e.g. 50000">
+          </div>
+        </div>
+        <p class="report-hint">Time range applies to the submission date/time. Leave times empty for 00:00 &ndash; 23:59.</p>
+        <p class="form-error" id="report-error" role="alert" hidden></p>
+        <div class="report-actions">
+          <button type="button" class="button button-primary" id="report-xlsx">Download Excel <span aria-hidden="true">&darr;</span></button>
+          <button type="button" class="button button-primary" id="report-pdf">Download PDF <span aria-hidden="true">&darr;</span></button>
+        </div>
+      </div>
+    </details>
+    {% if not submitted_count %}<p class="muted">Nothing to export yet — once FBR accepts an invoice it will be included here.</p>{% endif %}
+  </div>
+  {% else %}
+  <a class="button button-primary" href="{% url 'invoices:create' %}">Create invoice <span>-></span></a>
+  {% endif %}
+</section>
+
+<nav class="bulk-tabs" aria-label="Invoice workflow">
+  <a class="button button-quiet" href="{% url 'invoices:drafts' %}">Drafts / Validate</a>
+  <a class="button button-quiet" href="{% url 'invoices:rejected' %}">Rejected / Re-validate</a>
+  <a class="button button-quiet" href="{% url 'invoices:ready' %}">Ready for FBR / Submit</a>
+  <a class="button button-quiet" href="{% url 'invoices:submitted' %}">Submitted / PDFs</a>
+  <a class="button button-quiet" href="{% url 'invoices:list' %}">History</a>
+</nav>
+<form method="get" action="{{ request.path }}" class="filter-bar" aria-label="Filter invoices">
+  {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+  <div class="filter-field">
+    <label for="filter-date-from">Start from</label>
+    <input type="date" id="filter-date-from" name="date_from" value="{{ filters.date_from }}" {% if filters.date_from %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-field">
+    <label for="filter-date-to">End to</label>
+    <input type="date" id="filter-date-to" name="date_to" value="{{ filters.date_to }}" {% if filters.date_to %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-field">
+    <label for="filter-ref">Reference number</label>
+    <input type="text" id="filter-ref" name="ref" value="{{ filters.ref }}" placeholder="e.g. INV-001" {% if filters.ref %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-field">
+    <label for="filter-company">Company name</label>
+    <input type="text" id="filter-company" name="company" value="{{ filters.company }}" placeholder="Seller company" {% if filters.company %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-field">
+    <label for="filter-product">Product name</label>
+    <input type="text" id="filter-product" name="product" value="{{ filters.product }}" placeholder="Item description" {% if filters.product %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-field">
+    <label for="filter-buyer-ntn">Buyer NTN / CNIC</label>
+    <input type="text" id="filter-buyer-ntn" name="buyer_ntn" value="{{ filters.buyer_ntn }}" placeholder="e.g. 4899542" {% if filters.buyer_ntn %}class="filter-active"{% endif %}>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="button button-primary">Apply filters</button>
+    <a class="button button-quiet" href="{{ request.path }}">Clear filters</a>
+  </div>
+</form>
+
+<section id="bulk-invoices" class="list-panel"
+  data-action="{{ bulk_action }}" data-scope="{{ bulk_scope }}" data-total="{{ bulk_total }}"
+  data-selection-owner="{{ request.user.pk }}"
+  data-label="{{ bulk_label }}" data-button="{{ bulk_button }}"
+  data-selection-url="{% url 'invoices:bulk_selection' %}"
+  data-validate-url="{% url 'invoices:bulk_validate' %}" data-submit-url="{% url 'invoices:bulk_submit' %}"
+  data-pdf-url="{% url 'invoices:bulk_download_pdf' %}" data-detail-prefix="{% url 'invoices:list' %}">
+  {% csrf_token %}
+  <div class="bulk-toolbar">
+    <span id="bulk-count" role="status" aria-live="polite">0 selected</span>
+    <button type="button" id="bulk-clear" class="button button-quiet" hidden>Clear selection</button>
+    <button type="button" id="bulk-run" class="button button-primary" hidden>{{ bulk_button }}</button>
+  </div>
+  <div id="bulk-banner" class="message" hidden>
+    <span id="bulk-banner-text"></span>
+    <button type="button" id="bulk-select-matching" class="button button-quiet">Select all matching invoices</button>
+  </div>
+  <div id="bulk-progress-wrap" hidden>
+    <p id="bulk-progress-text" role="status" aria-live="polite"></p>
+    <progress id="bulk-progress" value="0" max="1" aria-label="Bulk invoice progress"></progress>
+  </div>
+  <p id="bulk-notice" class="message" role="status" aria-live="polite" hidden></p>
+  <section id="bulk-results" class="bulk-results" aria-labelledby="bulk-summary" hidden>
+    <h2 id="bulk-summary" tabindex="-1" aria-live="polite"></h2>
+    <ul id="bulk-failures"></ul>
+    <div id="bulk-result-downloads" class="bulk-tabs"></div>
+  </section>
+  <noscript><p class="message">Bulk actions require JavaScript. Single-invoice actions remain available.</p></noscript>
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><input type="checkbox" id="bulk-select-page" aria-label="Select all {{ bulk_label }} invoices on this page"></th>
+          <th>Reference</th>
+          <th>Buyer</th>
+          <th>Date</th>
+          <th>Amount</th>
+          {% if submitted_only %}<th>FBR Number</th>{% endif %}
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for invoice in page %}
+        <tr data-invoice-id="{{ invoice.pk }}">
+          <td>{% if invoice.bulk_eligible %}<input type="checkbox" class="bulk-row-check" value="{{ invoice.pk }}" aria-label="Select invoice {{ invoice.invoice_ref_no|default:invoice.pk }}">{% endif %}</td>
+          <td><a href="{% url 'invoices:detail' invoice.pk %}"><strong>{{ invoice.invoice_ref_no|default:"Unreferenced draft" }}</strong></a></td>
+          <td>{{ invoice.buyer_business_name }}</td>
+          <td>
+            {{ invoice.invoice_date }}
+            {% if invoice.requires_current_month_date and not invoice.fbr_invoice_number %}
+            <small><span class="status-badge status-badge-rejected">Previous month date</span></small>
+            {% endif %}
+          </td>
+          <td>PKR {{ invoice.grand_total|invoice_amount }}</td>
+          {% if submitted_only %}<td><strong>{{ invoice.fbr_invoice_number }}</strong></td>{% endif %}
+          <td><span class="status-badge{% if invoice.status == 'rejected' %} status-badge-rejected{% endif %}" data-invoice-status>{{ invoice.get_status_display }}</span><span class="bulk-row-error" hidden></span></td>
+          <td>
+            {% if invoice.fbr_invoice_number %}
+            <span class="inline-flex items-center gap-2">
+              <a class="table-action" href="{% url 'invoices:download' invoice.pk %}" title="Download PDF" aria-label="Download PDF invoice {{ invoice.invoice_ref_no|default:invoice.pk }}">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </a>
+              {% if submitted_only %}
+              <button type="button" class="table-action invoice-print" data-print-url="{% url 'invoices:download' invoice.pk %}" data-invoice-label="{{ invoice.invoice_ref_no|default:invoice.pk }}" title="Print" aria-label="Print invoice {{ invoice.invoice_ref_no|default:invoice.pk }}">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              </button>
+              {% endif %}
+            </span>
+            {% elif invoice.is_editable %}
+            <span class="inline-flex items-center gap-2">
+              <a class="table-action" href="{% url 'invoices:edit' invoice.pk %}" title="Edit" aria-label="Edit invoice {{ invoice.invoice_ref_no|default:invoice.pk }}">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+              </a>
+              <a class="table-action danger" href="{% url 'invoices:delete' invoice.pk %}" title="Delete" aria-label="Delete invoice {{ invoice.invoice_ref_no|default:invoice.pk }}">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </a>
+            </span>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    {% if page.has_previous %}<a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.previous_page_number }}">&larr; Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page.next_page_number }}">Next &rarr;</a>{% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    {% if submitted_only %}
+    <strong>No submitted invoices yet.</strong>
+    <p>Once FBR accepts an invoice, it will appear here with its assigned FBR invoice number.</p>
+    {% else %}
+    <strong>Your invoice desk is clear.</strong>
+    <p>Create a draft when you are ready to record a sale.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+<dialog id="bulk-confirm" class="preview-dialog" aria-labelledby="bulk-confirm-title">
+  <div class="preview-head"><h2 id="bulk-confirm-title">Confirm FBR submission</h2></div>
+  <form method="dialog" class="bulk-confirm-body">
+    <p id="bulk-confirm-message"></p>
+    <div class="bulk-tabs">
+      <button class="button button-quiet" value="cancel" autofocus>Cancel</button>
+      <button class="button button-primary" value="submit">Submit invoices</button>
+    </div>
+  </form>
+</dialog>
+
+{% if submitted_only %}
+<div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+<dialog id="invoice-print-dialog" class="preview-dialog" aria-labelledby="print-dialog-title">
+  <div class="preview-head">
+    <h2 id="print-dialog-title">Invoice Preview</h2>
+    <button type="button" class="preview-close" data-close-print-dialog aria-label="Close preview">&times;</button>
+  </div>
+  <div class="preview-body print-preview-body">
+    <p id="print-dialog-status" class="muted">Loading invoice…</p>
+    <iframe id="print-dialog-frame" class="print-preview-frame" title="Invoice PDF preview" hidden></iframe>
+  </div>
+  <div class="print-dialog-actions">
+    <button type="button" class="button button-primary" id="print-dialog-print" disabled>Print</button>
+    <button type="button" class="button button-quiet" data-close-print-dialog>Close</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/bulk-invoices.js' %}" defer></script>
+{% if submitted_only %}
+<script>
+  (function () {
+    'use strict';
+    const toastRegion = document.getElementById('toast-region');
+
+    function showToast(message, kind) {
+      const toast = document.createElement('div');
+      toast.className = 'toast toast-' + (kind || 'error');
+      toast.textContent = message;
+      toastRegion.appendChild(toast);
+      setTimeout(() => toast.remove(), 6000);
+    }
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Server-side validation/empty errors arrive as JSON {"detail": ...};
+    // surface that message instead of a bare status code.
+    async function downloadViaBlob(url, fallbackName) {
+      const response = await fetch(url, {credentials: 'same-origin'});
+      if (!response.ok) {
+        let detail = null;
+        try { detail = (await response.json()).detail; } catch (ignore) {}
+        throw new Error(detail || 'Report failed (' + response.status + '). Please try again.');
+      }
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/);
+      saveBlob(await response.blob(), match ? match[1] : fallbackName);
+    }
+
+    /* ---- Quick export: current page filters, no extra params ---- */
+    const exportButton = document.getElementById('export-excel');
+    if (exportButton) {
+      exportButton.addEventListener('click', async () => {
+        const original = exportButton.innerHTML;
+        exportButton.disabled = true;
+        exportButton.textContent = 'Generating report\u2026';
+        try {
+          // Same query params as the list endpoint (filters + search), minus
+          // page — the report always covers the full filtered set.
+          const params = new URLSearchParams(window.location.search);
+          params.delete('page');
+          const query = params.toString();
+          const url = exportButton.dataset.exportUrl + (query ? '?' + query : '');
+          await downloadViaBlob(url, 'Submitted-Invoices-Report.xlsx');
+        } catch (error) {
+          showToast(error.message || 'Could not generate the report. Please try again.', 'error');
+        } finally {
+          exportButton.disabled = false;
+          exportButton.innerHTML = original;
+        }
+      });
+    }
+
+    /* ---- Date-range report panel (Excel + PDF) ---- */
+    const panel = document.getElementById('report-panel');
+    if (panel) {
+      const reportUrl = document.querySelector('.report-panel summary').dataset.reportUrl;
+      const fromInput = document.getElementById('report-date-from');
+      const toInput = document.getElementById('report-date-to');
+      const timeFromInput = document.getElementById('report-time-from');
+      const timeToInput = document.getElementById('report-time-to');
+      const minInput = document.getElementById('report-min-amount');
+      const maxInput = document.getElementById('report-max-amount');
+      const errorEl = document.getElementById('report-error');
+      const MAX_RANGE_DAYS = 366;
+
+      function showPanelError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      }
+
+      function clearPanelError() {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+
+      function isoDate(d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+
+      function daysBetween(a, b) {
+        return Math.round((new Date(b) - new Date(a)) / 86400000);
+      }
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const now = new Date();
+          const first = new Date(now.getFullYear(), now.getMonth(), 1);
+          let from; let to;
+          switch (btn.dataset.preset) {
+            case 'last-month':
+              from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+              to = new Date(now.getFullYear(), now.getMonth(), 0);
+              break;
+            case 'last-3-months':
+              from = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+              to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+              break;
+            case 'this-year':
+              from = new Date(now.getFullYear(), 0, 1);
+              to = new Date(now.getFullYear(), 11, 31);
+              break;
+            default: // this-month
+              from = first;
+              to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          }
+          fromInput.value = isoDate(from);
+          toInput.value = isoDate(to);
+          clearPanelError();
+        });
+      });
+
+      // Client mirrors the server checks for instant feedback; the server
+      // stays authoritative.
+      function validatePanel() {
+        if (!fromInput.value || !toInput.value) {
+          showPanelError('Both a From and a To date are required.');
+          return false;
+        }
+        if (fromInput.value > toInput.value) {
+          showPanelError('The From date must be on or before the To date.');
+          return false;
+        }
+        if (daysBetween(fromInput.value, toInput.value) > MAX_RANGE_DAYS) {
+          showPanelError('The report period cannot exceed ' + MAX_RANGE_DAYS + ' days.');
+          return false;
+        }
+        if (timeFromInput.value && timeToInput.value && timeFromInput.value > timeToInput.value) {
+          showPanelError('From time must be on or before To time.');
+          return false;
+        }
+        if (minInput.value && maxInput.value && Number(minInput.value) > Number(maxInput.value)) {
+          showPanelError('Minimum amount must be on or below maximum amount.');
+          return false;
+        }
+        clearPanelError();
+        return true;
+      }
+
+      function reportFormatUrl(format) {
+        const chosen = panel.querySelector('[name="report-date-field"]:checked');
+        const params = new URLSearchParams({
+          format: format,
+          date_field: chosen ? chosen.value : 'submission',
+          from: fromInput.value,
+          to: toInput.value,
+        });
+        if (timeFromInput.value) params.set('from_time', timeFromInput.value);
+        if (timeToInput.value) params.set('to_time', timeToInput.value);
+        if (minInput.value) params.set('min_amount', minInput.value);
+        if (maxInput.value) params.set('max_amount', maxInput.value);
+        return reportUrl + '?' + params.toString();
+      }
+
+      [['report-xlsx', 'xlsx', 'Submission-Report.xlsx'],
+       ['report-pdf', 'pdf', 'Submission-Report.pdf']].forEach(([id, format, fallbackName]) => {
+        const btn = document.getElementById(id);
+        btn.addEventListener('click', async () => {
+          if (!validatePanel()) return;
+          const original = btn.innerHTML;
+          btn.disabled = true;
+          btn.textContent = 'Generating\u2026';
+          try {
+            await downloadViaBlob(reportFormatUrl(format), fallbackName);
+          } catch (error) {
+            showPanelError(error.message || 'Could not generate the report. Please try again.');
+            showToast(error.message || 'Could not generate the report. Please try again.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = original;
+          }
+        });
+      });
+    }
+
+    /* ---- Per-invoice Print: Invoice Preview dialog + hidden-iframe print ---- */
+    const dialog = document.getElementById('invoice-print-dialog');
+    if (dialog) {
+      const frame = document.getElementById('print-dialog-frame');
+      const statusEl = document.getElementById('print-dialog-status');
+      const printButton = document.getElementById('print-dialog-print');
+      let objectUrl = null;
+
+      function releaseBlob() {
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+        }
+      }
+
+      function setDialogError(message) {
+        statusEl.textContent = message;
+        statusEl.classList.add('form-error');
+        statusEl.hidden = false;
+        frame.hidden = true;
+        frame.removeAttribute('src');
+        printButton.disabled = true;
+      }
+
+      document.querySelectorAll('.invoice-print').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          statusEl.textContent = 'Loading invoice\u2026';
+          statusEl.classList.remove('form-error');
+          statusEl.hidden = false;
+          frame.hidden = true;
+          printButton.disabled = true;
+          dialog.showModal();
+          try {
+            const response = await fetch(btn.dataset.printUrl, {credentials: 'same-origin'});
+            if (!response.ok) {
+              throw new Error(response.status === 404 || response.status === 403
+                ? 'This invoice is no longer available.'
+                : 'Could not load the invoice PDF (' + response.status + ').');
+            }
+            releaseBlob();
+            objectUrl = URL.createObjectURL(await response.blob());
+            frame.src = objectUrl;
+            frame.hidden = false;
+            statusEl.hidden = true;
+            printButton.disabled = false;
+          } catch (error) {
+            setDialogError(error.message || 'Could not load the invoice PDF. Please try again.');
+          }
+        });
+      });
+
+      printButton.addEventListener('click', () => {
+        if (!objectUrl) return;
+        // Print through a hidden iframe so the user never leaves the page.
+        // If the browser blocks inline PDF printing, fall back to a new tab.
+        const hidden = document.createElement('iframe');
+        hidden.setAttribute('aria-hidden', 'true');
+        hidden.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        let printed = false;
+        const fallbackTimer = setTimeout(() => {
+          if (!printed) {
+            printed = true;
+            hidden.remove();
+            window.open(objectUrl, '_blank', 'noopener');
+          }
+        }, 4000);
+        hidden.addEventListener('load', () => {
+          if (printed) return;
+          printed = true;
+          clearTimeout(fallbackTimer);
+          try {
+            hidden.contentWindow.focus();
+            hidden.contentWindow.print();
+          } catch (ignore) {
+            window.open(objectUrl, '_blank', 'noopener');
+          }
+          setTimeout(() => hidden.remove(), 2000);
+        });
+        hidden.src = objectUrl;
+        document.body.appendChild(hidden);
+      });
+
+      dialog.addEventListener('click', (e) => {
+        // Backdrop click: the dialog element itself is the target.
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        releaseBlob();
+        frame.removeAttribute('src');
+        frame.hidden = true;
+        printButton.disabled = true;
+      });
+      dialog.querySelectorAll('[data-close-print-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => dialog.close());
+      });
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}

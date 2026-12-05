@@ -1,0 +1,16 @@
+{% extends "base.html" %} {% block main_content %}
+<section class="dashboard-head">
+  <div>
+    <h1>Batch received.</h1>
+    <p class="muted">Your validated rows are now saved as draft invoices.</p>
+  </div>
+</section>
+<div class="mx-auto w-full max-w-2xl">
+  <div class="form-panel">
+    <h2>{{ count }} draft invoice{{ count|pluralize }} created</h2>
+    <a class="button button-primary" href="{% url 'invoices:list' %}"
+      >View invoices <span>-></span></a
+    >
+  </div>
+</div>
+{% endblock %}

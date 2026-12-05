@@ -1,0 +1,3 @@
+# Django templates must never be reflowed: wrapping splits {% %} / {{ }} tags
+# across lines and breaks Django's template parser.
+templates/

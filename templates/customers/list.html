@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Customers | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">Customers</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="dashboard-head"><div><h1>Customers</h1><p class="muted">The buyer details you reuse when preparing an invoice.</p></div><a class="button button-primary" href="{% url 'customers:create' %}">Add customer <span>-></span></a></section>
+<section class="list-panel"><form class="search-form" method="get"><input name="q" value="{{ query }}" placeholder="Search business name"><button class="button" type="submit">Search</button></form>{% if page.object_list %}<div class="table-wrap"><table><thead><tr><th>Business</th><th>NTN / CNIC</th><th>Registration</th><th>Province</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for customer in page %}<tr><td><strong>{{ customer.business_name }}</strong>{% if customer.contact_person %}<small>{{ customer.contact_person }}</small>{% endif %}</td><td>{{ customer.ntn_cnic }}</td><td>{{ customer.get_registration_type_display }}</td><td>{{ customer.province }}</td><td><span class="status-badge">{% if customer.is_active %}Active{% else %}Inactive{% endif %}</span></td><td><span class="inline-flex items-center gap-2"><a class="table-action" href="{% url 'customers:update' customer.pk %}" title="Edit" aria-label="Edit {{ customer.business_name }}"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></a><a class="table-action danger" href="{% url 'customers:delete' customer.pk %}" title="Delete" aria-label="Delete {{ customer.business_name }}"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></a></span></td></tr>{% endfor %}</tbody></table></div><div class="pagination">Page {{ page.number }} of {{ page.paginator.num_pages }}{% if page.has_previous %}<a href="?q={{ query }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}{% if page.has_next %}<a href="?q={{ query }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% else %}<div class="empty-state"><strong>No customers yet.</strong><p>Add a buyer profile to reuse its details on future invoices.</p></div>{% endif %}</section>
+{% endblock %}

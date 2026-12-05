@@ -1,0 +1,52 @@
+from django.urls import path
+
+from .views import (
+    api_fbr_reference,
+    api_hs_uoms,
+    invoice_bulk_import,
+    invoice_bulk_selection,
+    invoice_bulk_process,
+    invoice_bulk_download_pdf,
+    invoice_ready,
+    invoice_create,
+    invoice_delete,
+    invoice_detail,
+    invoice_download,
+    invoice_drafts,
+    invoice_edit,
+    invoice_import_template,
+    invoice_list,
+    invoice_rejected,
+    invoice_submit,
+    invoice_submitted,
+    invoice_submitted_export,
+    invoice_submitted_report,
+    invoice_validate,
+)
+
+app_name = "invoices"
+urlpatterns = [
+    path("", invoice_list, name="list"),
+    path("drafts/", invoice_drafts, name="drafts"),
+    path("rejected/", invoice_rejected, name="rejected"),
+    path("ready/", invoice_ready, name="ready"),
+    path("bulk-selection/", invoice_bulk_selection, name="bulk_selection"),
+    path("bulk-validate/", invoice_bulk_process, {"action": "validate"}, name="bulk_validate"),
+    path("bulk-submit/", invoice_bulk_process, {"action": "submit"}, name="bulk_submit"),
+    path("bulk-download-pdf/", invoice_bulk_download_pdf, name="bulk_download_pdf"),
+    path("submitted/", invoice_submitted, name="submitted"),
+    path("submitted/export/", invoice_submitted_export, name="submitted_export"),
+    path("submitted/report/", invoice_submitted_report, name="submitted_report"),
+    path("new/", invoice_create, name="create"),
+    path("import/", invoice_bulk_import, name="bulk_import"),
+    path("import/template/", invoice_import_template, name="import_template"),
+    path("api/hs-uoms/", api_hs_uoms, name="api_hs_uoms"),
+    path("api/fbr-reference/", api_fbr_reference, name="api_fbr_reference"),
+    path("<int:pk>/validate/", invoice_validate, name="validate"),
+    path("<int:pk>/submit/", invoice_submit, name="submit"),
+    path("<int:pk>/download/", invoice_download, name="download"),
+    path("<int:pk>/edit/", invoice_edit, name="edit"),
+    path("<int:pk>/delete/", invoice_delete, name="delete"),
+    path("<int:pk>/", invoice_detail, name="detail"),
+]
+

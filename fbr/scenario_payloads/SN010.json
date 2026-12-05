@@ -1,0 +1,47 @@
+{
+  "id": "SN010",
+  "name": "SN0010",
+  "sourceFile": "SN0010-1.request.yaml",
+  "url": "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+  "method": "POST",
+  "order": 8000,
+  "body": {
+    "type": "json",
+    "content": {
+      "invoiceType": "Sale Invoice",
+      "invoiceDate": "2025-05-15",
+      "sellerBusinessName": "Company name",
+      "sellerNTNCNIC": "8885801",
+      "sellerProvince": "Sindh",
+      "sellerAddress": "Karachi",
+      "buyerNTNCNIC": "1000000000000",
+      "buyerBusinessName": "FERTILIZER MANUFAC IRS NEW",
+      "buyerProvince": "Sindh",
+      "buyerAddress": "Karachi",
+      "invoiceRefNo": "SI-20250515-001",
+      "scenarioId": "SN010",
+      "buyerRegistrationType": "Unregistered",
+      "items": [
+        {
+          "hsCode": "0101.2100",
+          "productDescription": "test",
+          "rate": "17%",
+          "uoM": "Numbers, pieces, units",
+          "quantity": 1000,
+          "totalValues": 0,
+          "valueSalesExcludingST": 100,
+          "fixedNotifiedValueOrRetailPrice": 0,
+          "salesTaxApplicable": 17,
+          "salesTaxWithheldAtSource": 0,
+          "extraTax": 0,
+          "furtherTax": 0,
+          "sroScheduleNo": "",
+          "fedPayable": 0,
+          "discount": 0,
+          "saleType": "Telecommunication services",
+          "sroItemSerialNo": ""
+        }
+      ]
+    }
+  }
+}

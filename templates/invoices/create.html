@@ -1,0 +1,1473 @@
+{% extends "base.html" %} {% block title %}{% if editing %}Edit{% else %}Create{% endif %} invoice | Invoxa{% endblock %}
+{% block breadcrumb %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    <li><a href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><a href="{% url 'invoices:list' %}">Invoices</a></li>
+    <li><span class="breadcrumb-separator" aria-hidden="true">/</span></li>
+    <li><span class="breadcrumb-current">{% if editing %}Edit Invoice{% else %}Create Invoice{% endif %}</span></li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main_content %}
+<section class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-extrabold tracking-tight">{% if editing %}Edit Invoice{% else %}Create Invoice{% endif %}</h1>
+    <p class="mt-1 max-w-xl text-sm text-gray-500 dark:text-night-muted">
+      {% if editing %}Update buyer and item details — saving returns the invoice to Draft for re-validation.{% else %}Fill in buyer and item details, then validate before submitting to FBR.{% endif %}
+    </p>
+  </div>
+  <span
+    class="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest {% if request.user.company.fbr_environment == 'production' %}text-primary-600 dark:text-primary-400{% else %}text-fn-amber-fg{% endif %}"
+  >
+    <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+    {{ request.user.company.fbr_environment }}
+  </span>
+</section>
+
+<form method="post" id="invoice-form" class="invoice-builder" autocomplete="off" novalidate>
+  {% csrf_token %}
+  {% if form.errors or formset.errors or formset.non_form_errors %}
+  <div class="form-error-summary" role="alert">
+    <strong>This invoice could not be saved. Please fix the highlighted fields below.</strong>
+    {{ formset.non_form_errors }}
+  </div>
+  {% endif %}
+  {% if form.invoice_date_reset_for_current_month %}
+  <p class="message message-warning" role="alert">
+    <strong>Previous month date.</strong> Choose a current-month invoice date before saving.
+  </p>
+  {% endif %}
+  <section class="invoice-section">
+    <div class="section-title">
+      <div>
+        <span class="section-index">1</span>
+        <h2>Invoice Details</h2>
+      </div>
+    </div>
+    <div class="invoice-fields buyer-fields">
+      <div>
+        {{ form.buyer_ntn_cnic.label_tag }}
+        {{ form.buyer_ntn_cnic }} {{ form.buyer_ntn_cnic.errors }}
+        <small class="field-help"
+          >Letters and numbers only, no dashes or spaces.</small
+        >
+        <small
+          id="customer-match"
+          class="customer-match"
+          aria-live="polite"
+        ></small>
+      </div>
+      <div>
+        {{ form.buyer_business_name.label_tag }}{{ form.buyer_business_name }}{{ form.buyer_business_name.errors }}
+      </div>
+      <div>
+        {{ form.buyer_address.label_tag }}{{ form.buyer_address }}{{ form.buyer_address.errors }}
+      </div>
+      <div>
+        {{ form.buyer_registration_type.label_tag }}{{ form.buyer_registration_type }}{{ form.buyer_registration_type.errors }}
+      </div>
+      <div>
+        {{ form.buyer_province.label_tag }}{{ form.buyer_province }}{{ form.buyer_province.errors }}
+      </div>
+      <div>
+        {{ form.buyer_strn.label_tag }}{{ form.buyer_strn }}{{ form.buyer_strn.errors }}
+      </div>
+      <div>
+        {{ form.invoice_date.label_tag }}{{ form.invoice_date }}{{ form.invoice_date.errors }}
+        <small class="field-help">FBR accepts current-month invoice dates only.</small>
+        <small id="invoice-date-error" class="form-error" role="alert" hidden></small>
+      </div>
+      <div>
+        {{ form.invoice_type.label_tag }}{{ form.invoice_type }}{{ form.invoice_type.errors }}
+      </div>
+      <div>
+        {{ form.invoice_ref_no.label_tag }}{{ form.invoice_ref_no }}{{ form.invoice_ref_no.errors }}
+      </div>
+    </div>
+  </section>
+
+  <section class="invoice-section item-section">
+    <div class="section-title">
+      <div>
+        <span class="section-index">2</span>
+        <h2>Item Details</h2>
+      </div>
+      <p>Add each line item, then review the totals below</p>
+    </div>
+
+    {{ formset.management_form }}
+    <datalist id="hs-code-options">
+      <option value="8471.3000"></option>
+      <option value="3917.0000"></option>
+    </datalist>
+    <datalist id="sro-schedule-options">
+      <option value="SRO-01"></option>
+      <option value="Schedule-01"></option>
+    </datalist>
+    <datalist id="sro-serial-options">
+      <option value="1"></option>
+      <option value="2"></option>
+    </datalist>
+    <div id="item-forms">
+      {% for item_form in formset %}
+      <div class="invoice-item-form" data-item-form>
+        {{ item_form.id }}{{ item_form.DELETE.as_hidden }}
+        <input type="hidden" name="{{ item_form.prefix }}-rate_id" data-rate-id />
+        <input type="hidden" name="{{ item_form.prefix }}-sro_schedule_id" data-sro-schedule-id />
+        <input type="hidden" name="{{ item_form.prefix }}-sro_item_id" data-sro-item-id />
+        <div class="item-editor-head">
+          <strong>New line item</strong>
+          <small>Optional: select from master to prefill</small>
+        </div>
+        {% if item_form.errors %}
+        <div class="item-form-errors">
+          {% for field, errors in item_form.errors.items %}
+            {% if field != "unit_retail_price" %}{{ errors }}{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="item-form-grid">
+          <div>
+            {{ item_form.product_master.label_tag }}{{ item_form.product_master }}
+          </div>
+          <div>
+            {{ item_form.sale_type.label_tag }}{{ item_form.sale_type }}
+            <small class="field-help" data-toll-hint hidden>Steel sector sales should use Toll Manufacturing.</small>
+          </div>
+          <div>{{ item_form.hs_code.label_tag }}{{ item_form.hs_code }}</div>
+          <div class="field-wide">
+            {{ item_form.product_description.label_tag }}{{ item_form.product_description }}
+          </div>
+          <div>{{ item_form.rate.label_tag }}{{ item_form.rate }}</div>
+          <div>{{ item_form.uom.label_tag }}{{ item_form.uom }}</div>
+          <div data-kg-per-man-row hidden>
+            {{ item_form.kg_per_man.label_tag }}{{ item_form.kg_per_man }}
+            <small class="field-help">Weight of 1 man in kg, e.g. 40 or 37.324.</small>
+          </div>
+          <div>
+            {{ item_form.unit_price.label_tag }}{{ item_form.unit_price }}
+          </div>
+          <div>{{ item_form.quantity.label_tag }}{{ item_form.quantity }}</div>
+          <div>
+            {{ item_form.value_sales_excluding_tax.label_tag }}{{ item_form.value_sales_excluding_tax }}
+          </div>
+          <div>
+            {{ item_form.sales_tax.label_tag }}{{ item_form.sales_tax }}
+          </div>
+          <div data-further-tax-row>
+            {{ item_form.further_tax.label_tag }}{{ item_form.further_tax }}
+            <label class="check-label"
+              ><input type="checkbox" data-manual-tax /> Set manual further
+              tax</label
+            >
+          </div>
+          <div data-third-schedule-retail-row {% if not item_form.fields.unit_retail_price.required %}hidden{% endif %}>
+            <label for="{{ item_form.unit_retail_price.id_for_label }}">
+              {{ item_form.unit_retail_price.label }}
+              <span data-retail-price-required-indicator class="text-fn-rose-fg" {% if not item_form.fields.unit_retail_price.required %}hidden{% endif %}>*</span>
+            </label>
+            {{ item_form.unit_retail_price }}
+            <div data-retail-price-errors>{{ item_form.unit_retail_price.errors }}</div>
+            <label class="check-label">{{ item_form.is_retail_price_tax_inclusive }} Retail price includes sales tax</label>
+            <small class="field-help">Required per-unit retail price for 3rd Schedule Goods.</small>
+          </div>
+          <div hidden>{{ item_form.fixed_notified_value_or_retail_price }}</div>
+          <div>
+            {{ item_form.sales_tax_withheld_at_source.label_tag }}{{ item_form.sales_tax_withheld_at_source }}
+          </div>
+          <div>
+            {{ item_form.extra_tax.label_tag }}{{ item_form.extra_tax }}
+          </div>
+          <div>
+            {{ item_form.fed_payable.label_tag }}{{ item_form.fed_payable }}
+          </div>
+          <div>{{ item_form.discount.label_tag }}{{ item_form.discount }}</div>
+          <div>
+            {{ item_form.total_values.label_tag }}{{ item_form.total_values }}
+          </div>
+          <div>
+            {{ item_form.sro_schedule_no.label_tag }}{{ item_form.sro_schedule_no }}
+          </div>
+          <div>
+            {{ item_form.sro_item_serial_no.label_tag }}{{ item_form.sro_item_serial_no }}
+          </div>
+        </div>
+        <div class="item-editor-footer">
+          <span class="line-status">Unsaved line</span>
+          <button type="button" class="remove-item" data-remove-item>
+            Remove line
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="item-section-actions">
+      <small
+        >Click on <strong><b>Add Item</b> </strong>if you want to more than one item.</small>
+      <button type="button" class="button add-item" id="add-item">
+        + Add item
+      </button>
+    </div>
+  </section>
+
+  <section class="invoice-review">
+    <div class="section-title">
+      <div>
+        <span class="section-index">3</span>
+        <h2>Items table</h2>
+      </div>
+      <p>Running review before saving</p>
+    </div>
+    <div class="review-table-wrap">
+      <table class="review-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Sale type</th>
+            <th>HS code</th>
+            <th>Product desc.</th>
+            <th>Rate</th>
+            <th>UoM</th>
+            <th>Qty</th>
+            <th>Price/Unit</th>
+            <th>Value Excl ST</th>
+            <th>Sales Tax</th>
+            <th>Fixed/Retail Price</th>
+            <th>ST Withheld</th>
+            <th>Extra Tax</th>
+            <th>Further Tax</th>
+            <th>Fed Payable</th>
+            <th>Discount</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="review-rows">
+          <tr class="review-empty">
+            <td colspan="17">Add an item to populate this review table.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="8">Totals</th>
+            <th id="subtotal-total">0.00</th>
+            <th id="tax-total">0.00</th>
+            <th colspan="7"></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <div class="invoice-actions">
+    <a class="text-link" href="{% url 'invoices:list' %}"
+      ><- Back to invoices</a
+    >
+    <div>
+      <button type="button" class="button button-quiet" id="preview-invoice">
+        Preview invoice
+      </button>
+      <button
+        type="submit"
+        name="save_draft"
+        value="1"
+        class="button button-amber"
+      >
+        {% if editing %}Save changes{% else %}Save as Draft{% endif %}
+      </button>
+      <button
+        type="submit"
+        name="submit_invoice"
+        value="1"
+        class="button button-primary"
+        id="submit-invoice"
+        disabled
+      >
+        Validate with FBR <span>-></span>
+      </button>
+    </div>
+  </div>
+</form>
+
+<dialog id="invoice-preview" class="preview-dialog" aria-labelledby="invoice-preview-title">
+  <header class="preview-head">
+    <h2 id="invoice-preview-title">Invoice Preview</h2>
+    <button
+      type="button"
+      class="preview-close"
+      id="close-preview"
+      aria-label="Close preview"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="preview-body">
+    <section class="preview-section preview-seller" aria-label="Seller information">
+      <h3>Seller Information</h3>
+      <div class="preview-grid">
+        <div>
+          <p><span class="preview-label">Business Name:</span> {{ request.user.company.legal_name }}</p>
+          <p><span class="preview-label">Address:</span> {{ request.user.company.address }}</p>
+        </div>
+        <div>
+          <p><span class="preview-label">Province:</span> {{ request.user.company.province|upper }}</p>
+          <p><span class="preview-label">NTN/CNIC:</span> {{ request.user.company.ntn }}</p>
+        </div>
+      </div>
+    </section>
+
+    <h3 class="preview-buyer-head">Buyer Information</h3>
+
+    <!-- Populated by the existing preview script (buyer, draft total, note). -->
+    <div id="preview-content"></div>
+
+    <section class="preview-section preview-items" aria-label="Item lines">
+      <div class="preview-table-wrap">
+        <table class="preview-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="num">(%)</th>
+              <th>UoM</th>
+              <th class="num">Qty</th>
+              <th class="num">Price/Unit</th>
+              <th class="num">Value Excl. ST</th>
+              <th class="num">Sales Tax</th>
+              <th class="num">Total Sales Value</th>
+            </tr>
+          </thead>
+          <tbody id="preview-items-body">
+            <tr class="preview-empty">
+              <td colspan="8">Add a line item below to see it summarized here.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+{{ products|json_script:"product-data" }} {{ customers|json_script:"customer-data" }}
+{{ default_kg_per_man|json_script:"unit-conversion-data" }}
+
+<template id="item-template">
+  <div class="invoice-item-form" data-item-form>
+    {{ formset.empty_form.id }}{{ formset.empty_form.DELETE.as_hidden }}
+    <input type="hidden" name="{{ formset.empty_form.prefix }}-rate_id" data-rate-id />
+    <input type="hidden" name="{{ formset.empty_form.prefix }}-sro_schedule_id" data-sro-schedule-id />
+    <input type="hidden" name="{{ formset.empty_form.prefix }}-sro_item_id" data-sro-item-id />
+    <div class="item-editor-head">
+      <strong>New line item</strong>
+      <small>Optional: select from master to prefill</small>
+    </div>
+    <div class="item-form-grid">
+      <div>
+        {{ formset.empty_form.product_master.label_tag }}{{ formset.empty_form.product_master }}
+      </div>
+      <div>
+        {{ formset.empty_form.sale_type.label_tag }}{{ formset.empty_form.sale_type }}
+        <small class="field-help" data-toll-hint hidden>Steel sector sales should use Toll Manufacturing.</small>
+      </div>
+      <div>
+        {{ formset.empty_form.hs_code.label_tag }}{{ formset.empty_form.hs_code }}
+      </div>
+      <div class="field-wide">
+        {{ formset.empty_form.product_description.label_tag }}{{ formset.empty_form.product_description }}
+      </div>
+      <div>
+        {{ formset.empty_form.rate.label_tag }}{{ formset.empty_form.rate }}
+      </div>
+      <div>
+        {{ formset.empty_form.uom.label_tag }}{{ formset.empty_form.uom }}
+      </div>
+      <div data-kg-per-man-row hidden>
+        {{ formset.empty_form.kg_per_man.label_tag }}{{ formset.empty_form.kg_per_man }}
+        <small class="field-help">Weight of 1 man in kg, e.g. 40 or 37.324.</small>
+      </div>
+      <div>
+        {{ formset.empty_form.unit_price.label_tag }}{{ formset.empty_form.unit_price }}
+      </div>
+      <div>
+        {{ formset.empty_form.quantity.label_tag }}{{ formset.empty_form.quantity }}
+      </div>
+      <div>
+        {{ formset.empty_form.value_sales_excluding_tax.label_tag }}{{ formset.empty_form.value_sales_excluding_tax }}
+      </div>
+      <div>
+        {{ formset.empty_form.sales_tax.label_tag }}{{ formset.empty_form.sales_tax }}
+      </div>
+      <div data-further-tax-row>
+        {{ formset.empty_form.further_tax.label_tag }}{{ formset.empty_form.further_tax }}
+        <label class="check-label"
+          ><input type="checkbox" data-manual-tax /> Set manual further
+          tax</label
+        >
+      </div>
+      <div data-third-schedule-retail-row hidden>
+        <label for="{{ formset.empty_form.unit_retail_price.id_for_label }}">
+          {{ formset.empty_form.unit_retail_price.label }}
+          <span data-retail-price-required-indicator class="text-fn-rose-fg" hidden>*</span>
+        </label>
+        {{ formset.empty_form.unit_retail_price }}
+        <div data-retail-price-errors></div>
+        <label class="check-label">{{ formset.empty_form.is_retail_price_tax_inclusive }} Retail price includes sales tax</label>
+        <small class="field-help">Required per-unit retail price for 3rd Schedule Goods.</small>
+      </div>
+      <div hidden>{{ formset.empty_form.fixed_notified_value_or_retail_price }}</div>
+      <div>
+        {{ formset.empty_form.sales_tax_withheld_at_source.label_tag }}{{ formset.empty_form.sales_tax_withheld_at_source }}
+      </div>
+      <div>
+        {{ formset.empty_form.extra_tax.label_tag }}{{ formset.empty_form.extra_tax }}
+      </div>
+      <div>
+        {{ formset.empty_form.fed_payable.label_tag }}{{ formset.empty_form.fed_payable }}
+      </div>
+      <div>
+        {{ formset.empty_form.discount.label_tag }}{{ formset.empty_form.discount }}
+      </div>
+      <div>
+        {{ formset.empty_form.total_values.label_tag }}{{ formset.empty_form.total_values }}
+      </div>
+      <div>
+        {{ formset.empty_form.sro_schedule_no.label_tag }}{{ formset.empty_form.sro_schedule_no }}
+      </div>
+      <div>
+        {{ formset.empty_form.sro_item_serial_no.label_tag }}{{ formset.empty_form.sro_item_serial_no }}
+      </div>
+    </div>
+    <div class="item-editor-footer">
+      <span class="line-status">Unsaved line</span>
+      <button type="button" class="remove-item" data-remove-item>
+        Remove line
+      </button>
+    </div>
+  </div>
+</template>
+
+<script>
+  const itemForms = document.getElementById("item-forms");
+  const totalForms = document.getElementById("id_items-TOTAL_FORMS");
+  const itemTemplate = document.getElementById("item-template");
+  const reviewRows = document.getElementById("review-rows");
+  const submitInvoice = document.getElementById("submit-invoice");
+  const products = JSON.parse(
+    document.getElementById("product-data").textContent,
+  );
+  const customers = JSON.parse(
+    document.getElementById("customer-data").textContent,
+  );
+
+  const invoiceDateInput = document.getElementById("id_invoice_date");
+  const invoiceDateError = document.getElementById("invoice-date-error");
+  const invoiceDateMessage = invoiceDateInput.dataset.currentMonthError;
+  const fbrReferenceUrl = "{% url 'invoices:api_fbr_reference' %}";
+  const validateInvoiceDate = () => {
+    const value = invoiceDateInput.value;
+    const valid =
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      value >= invoiceDateInput.min &&
+      value <= invoiceDateInput.max;
+    invoiceDateError.textContent = valid ? "" : invoiceDateMessage;
+    invoiceDateError.hidden = valid;
+    invoiceDateInput.setAttribute("aria-invalid", valid ? "false" : "true");
+    return valid;
+  };
+  ["input", "change", "blur"].forEach((eventName) =>
+    invoiceDateInput.addEventListener(eventName, validateInvoiceDate),
+  );
+
+  const productOptions = document.createElement("datalist");
+  productOptions.id = "product-options";
+  products.forEach((entry) => {
+    const option = document.createElement("option");
+    option.value = entry.item_name;
+    productOptions.appendChild(option);
+  });
+  document.body.appendChild(productOptions);
+  const valueOf = (row, name) => row.querySelector(`[name$='-${name}']`);
+  const numberOf = (row, name) => parseFloat(valueOf(row, name)?.value) || 0;
+  const parseRateDescription = (description) => {
+    const text = (description || "").trim();
+    if (/^exempt$/i.test(text)) return { kind: "exempt" };
+    let match = text.match(/^(\d+(?:\.\d+)?)\s*%$/) ||
+      text.match(/^(\d+(?:\.\d+)?)$/);
+    if (match) return { kind: "percentage", percent: Number(match[1]) };
+    match = text.match(/^Rs\.\s*(\d+(?:\.\d+)?)$/i);
+    if (match) return { kind: "fixed", amount: Number(match[1]) };
+    match = text.match(
+      /^(\d+(?:\.\d+)?)%\s+along with rupees\s+(\d+(?:\.\d+)?)\s+per kilogram$/i,
+    );
+    if (match)
+      return {
+        kind: "compound",
+        percent: Number(match[1]),
+        perKg: Number(match[2]),
+      };
+    return null;
+  };
+  const roundFbrAmount = (value) =>
+    Math.round((value + Number.EPSILON) * 100) / 100;
+  const computeThirdScheduleLine = (row, rate) => {
+    const quantity = numberOf(row, "quantity");
+    const unitRetailPrice = numberOf(row, "unit_retail_price");
+    const taxInclusive =
+      valueOf(row, "is_retail_price_tax_inclusive")?.checked || false;
+    const unitRetailExclTax = taxInclusive
+      ? unitRetailPrice / (1 + rate.percent / 100)
+      : unitRetailPrice;
+    const valueSalesExcludingTax = roundFbrAmount(
+      numberOf(row, "unit_price") * quantity,
+    );
+    const fixedNotifiedValueOrRetailPrice = roundFbrAmount(
+      unitRetailExclTax * quantity,
+    );
+    const salesTax = roundFbrAmount(
+      fixedNotifiedValueOrRetailPrice * (rate.percent / 100),
+    );
+    const totalValues = roundFbrAmount(
+      valueSalesExcludingTax +
+        salesTax +
+        numberOf(row, "fed_payable") -
+        numberOf(row, "discount"),
+    );
+    return {
+      valueSalesExcludingTax,
+      fixedNotifiedValueOrRetailPrice,
+      salesTax,
+      totalValues,
+    };
+  };
+  const calculateTax = (row, value) => {
+    const rate = parseRateDescription(valueOf(row, "rate")?.value);
+    if (!rate) return null;
+    const enteredQuantity = numberOf(row, "quantity");
+    const unit = valueOf(row, "uom")?.value || "";
+    const quantity = isManUnit(unit)
+      ? enteredQuantity *
+        (numberOf(row, "kg_per_man") || DEFAULT_KG_PER_MAN || 0)
+      : enteredQuantity;
+    if (rate.kind === "exempt") return 0;
+    if (rate.kind === "fixed") return rate.amount * quantity;
+    if (rate.kind === "compound")
+      return (value * rate.percent) / 100 + rate.perKg * quantity;
+    return (value * rate.percent) / 100;
+  };
+
+  // Money/quantity text for the page: up to six decimals, never fewer than
+  // two. Trailing zeros are trimmed, so 100 stays "100.00" and a value typed
+  // as 12.123456 keeps all six places instead of being cut to paisa.
+  // toFixed(6) first because the browser has no Decimal type; the server
+  // recalculates every figure in Decimal and is the authority.
+  const fmt = (value) => {
+    const [whole, fraction] = Number(value || 0).toFixed(6).split(".");
+    const trimmed = fraction.replace(/0+$/, "");
+    const places = trimmed.length >= 2 ? trimmed : `${trimmed}00`;
+    return `${whole}.${places.slice(0, 6)}`;
+  };
+
+  // Display-only mirror of unit_conversion's alias set (the server stays the
+  // authority). The kg-per-man factor is NOT hard-coded: each product carries
+  // its own value (product.kg_per_man) and the per-line "Kg per man" input
+  // drives the inline "= N kg" preview. DEFAULT_KG_PER_MAN only prefills the
+  // input when a typed man line has no product value.
+  const MAN_UNITS = ["man", "mann", "maund", "mund", "من"];
+  // The suggested default arrives from the server (unit_conversion
+  // .DEFAULT_KG_PER_MAN via json_script); no number is repeated here.
+  const conversionData = document.getElementById("unit-conversion-data");
+  const DEFAULT_KG_PER_MAN = conversionData
+    ? Number(JSON.parse(conversionData.textContent))
+    : null;
+  const fmtGrouped = (value) =>
+    Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 4 });
+  const isManUnit = (unit) =>
+    MAN_UNITS.includes((unit || "").trim().toLowerCase());
+  const requiresRetailPrice = (row) => {
+    const saleTypeField = valueOf(row, "sale_type");
+    const requiredSaleType =
+      saleTypeField?.dataset.retailPriceRequiredSaleType || "";
+    return Boolean(requiredSaleType && saleTypeField.value === requiredSaleType);
+  };
+
+  function calculateRow(row) {
+    const isThirdSchedule = requiresRetailPrice(row);
+    const rate = parseRateDescription(valueOf(row, "rate")?.value);
+    const thirdSchedule =
+      isThirdSchedule &&
+      rate?.kind === "percentage"
+        ? computeThirdScheduleLine(row, rate)
+        : null;
+    const value = thirdSchedule
+      ? thirdSchedule.valueSalesExcludingTax
+      : numberOf(row, "unit_price") * numberOf(row, "quantity");
+    const salesTaxInput = valueOf(row, "sales_tax");
+    const calculatedTax = thirdSchedule
+      ? thirdSchedule.salesTax
+      : isThirdSchedule
+        ? null
+        : calculateTax(row, value);
+    const tax = calculatedTax === null
+      ? numberOf(row, "sales_tax")
+      : calculatedTax;
+    if (salesTaxInput) {
+      salesTaxInput.readOnly = calculatedTax !== null || isThirdSchedule;
+      salesTaxInput.required =
+        calculatedTax === null &&
+        !isThirdSchedule &&
+        Boolean(valueOf(row, "rate")?.value);
+      if (calculatedTax !== null) salesTaxInput.value = fmt(calculatedTax);
+      else if (isThirdSchedule) salesTaxInput.value = "0.00";
+    }
+    const fixedValue = valueOf(row, "fixed_notified_value_or_retail_price");
+    const furtherInput = valueOf(row, "further_tax");
+    const extraInput = valueOf(row, "extra_tax");
+    const further = isThirdSchedule ? 0 : numberOf(row, "further_tax");
+    let total =
+      value +
+      tax +
+      further +
+      (isThirdSchedule ? 0 : numberOf(row, "extra_tax")) +
+      numberOf(row, "fed_payable") -
+      numberOf(row, "discount") -
+      (isThirdSchedule ? 0 : numberOf(row, "sales_tax_withheld_at_source"));
+    if (isThirdSchedule) {
+      if (thirdSchedule) total = thirdSchedule.totalValues;
+      if (fixedValue)
+        fixedValue.value = thirdSchedule
+          ? fmt(thirdSchedule.fixedNotifiedValueOrRetailPrice)
+          : "0.00";
+      if (furtherInput) {
+        furtherInput.value = "0.00";
+        furtherInput.readOnly = true;
+      }
+      if (extraInput) {
+        extraInput.value = "";
+        extraInput.readOnly = true;
+      }
+      const manualTax = row.querySelector("[data-manual-tax]");
+      if (manualTax) {
+        manualTax.checked = false;
+        manualTax.disabled = true;
+      }
+    } else {
+      if (furtherInput) furtherInput.readOnly = false;
+      if (extraInput) extraInput.readOnly = false;
+      const manualTax = row.querySelector("[data-manual-tax]");
+      if (manualTax) manualTax.disabled = false;
+    }
+
+    if (valueOf(row, "value_sales_excluding_tax"))
+      valueOf(row, "value_sales_excluding_tax").value = fmt(value);
+    if (valueOf(row, "total_values"))
+      valueOf(row, "total_values").value = fmt(total);
+
+    return { value, tax, total };
+  }
+
+  function removeRow(row) {
+    const visibleRows = itemForms.querySelectorAll(
+      "[data-item-form]:not([data-removed='true'])",
+    );
+    if (visibleRows.length <= 1) {
+      row.querySelectorAll("input, textarea").forEach((input) => {
+        if (input.type === "checkbox" || input.type === "hidden") return;
+        input.value = "";
+      });
+      row.querySelectorAll("select").forEach((select) => {
+        select.selectedIndex = 0;
+      });
+      const deleted = row.querySelector("[name$='-DELETE']");
+      if (deleted) deleted.value = "";
+      updateReview();
+      return;
+    }
+
+    const deleted = row.querySelector("[name$='-DELETE']");
+    if (deleted) deleted.value = "on";
+    row.dataset.removed = "true";
+    row.hidden = true;
+    updateReview();
+  }
+
+  function updateReview() {
+    reviewRows.innerHTML = "";
+    let subtotal = 0;
+    let taxTotal = 0;
+    let hasItem = false;
+
+    itemForms
+      .querySelectorAll("[data-item-form]:not([data-removed='true'])")
+      .forEach((row) => {
+        const calc = calculateRow(row);
+        const description = valueOf(row, "product_description")?.value || "";
+        const quantity = numberOf(row, "quantity");
+        if (!description || !quantity) return;
+
+        hasItem = true;
+        subtotal += calc.value;
+        taxTotal += calc.tax;
+
+        const names = [
+          "product_master",
+          "sale_type",
+          "hs_code",
+          "product_description",
+          "rate",
+          "uom",
+          "quantity",
+          "unit_price",
+          "value_sales_excluding_tax",
+          "sales_tax",
+          "fixed_notified_value_or_retail_price",
+          "sales_tax_withheld_at_source",
+          "extra_tax",
+          "further_tax",
+          "fed_payable",
+          "discount",
+        ];
+
+        const tr = document.createElement("tr");
+        names.forEach((name) => {
+          const cell = document.createElement("td");
+          cell.textContent =
+            name === "product_master"
+              ? valueOf(row, name)?.selectedOptions[0]?.textContent ||
+                valueOf(row, "product_description")?.value ||
+                "-"
+              : valueOf(row, name)?.value || "0";
+          tr.appendChild(cell);
+        });
+
+        const actions = document.createElement("td");
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "table-action";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () =>
+          row.scrollIntoView({ behavior: "smooth", block: "center" }),
+        );
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "table-action danger";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => removeRow(row));
+
+        actions.append(edit, remove);
+        tr.appendChild(actions);
+        reviewRows.appendChild(tr);
+      });
+
+    if (!hasItem) {
+      reviewRows.innerHTML =
+        '<tr class="review-empty"><td colspan="17">Add an item to populate this review table.</td></tr>';
+    }
+
+    document.getElementById("subtotal-total").textContent = fmt(subtotal);
+    document.getElementById("tax-total").textContent = fmt(taxTotal);
+    submitInvoice.disabled =
+      !hasItem || !document.getElementById("invoice-form").checkValidity();
+  }
+
+  async function fetchReference(params) {
+    const url = new URL(fbrReferenceUrl, window.location.origin);
+    Object.entries(params).forEach(([key, value]) =>
+      url.searchParams.set(key, value),
+    );
+    const response = await fetch(url, { credentials: "same-origin" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    return data.available ? data.items : null;
+  }
+
+  function setHidden(row, selector, value) {
+    const field = row.querySelector(selector);
+    if (field) field.value = value || "";
+  }
+
+  function replaceWithReferenceSelect(row, name, items, placeholder, required) {
+    let field = valueOf(row, name);
+    if (!field) return null;
+    if (field.tagName !== "SELECT") {
+      field.dataset.originalList = field.getAttribute("list") || "";
+      field.dataset.originalPlaceholder = field.getAttribute("placeholder") || "";
+      field.dataset.originalMaxLength = field.getAttribute("maxlength") || "";
+      const select = document.createElement("select");
+      select.id = field.id;
+      select.name = field.name;
+      select.className = field.className;
+      select.dataset.originalList = field.dataset.originalList;
+      select.dataset.originalPlaceholder = field.dataset.originalPlaceholder;
+      select.dataset.originalMaxLength = field.dataset.originalMaxLength;
+      field.replaceWith(select);
+      field = select;
+    }
+    const current = field.value;
+    field.replaceChildren();
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = placeholder;
+    field.appendChild(empty);
+    items.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.description;
+      option.textContent = item.description;
+      option.dataset.referenceId = item.id;
+      field.appendChild(option);
+    });
+    field.required = required;
+    field.value = items.some((item) => item.description === current) ? current : "";
+    return field;
+  }
+
+  function restoreReferenceInput(row, name, clearValue = false) {
+    let field = valueOf(row, name);
+    if (!field || field.tagName !== "SELECT") {
+      if (field && clearValue) field.value = "";
+      return field;
+    }
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = field.id;
+    input.name = field.name;
+    input.className = field.className;
+    input.required = false;
+    input.value = clearValue ? "" : field.value;
+    if (field.dataset.originalList)
+      input.setAttribute("list", field.dataset.originalList);
+    if (field.dataset.originalPlaceholder)
+      input.setAttribute("placeholder", field.dataset.originalPlaceholder);
+    if (field.dataset.originalMaxLength)
+      input.setAttribute("maxlength", field.dataset.originalMaxLength);
+    field.replaceWith(input);
+    return input;
+  }
+
+  function addRateOptions(row, rates, preservedValue) {
+    const rate = valueOf(row, "rate");
+    if (!rate) return;
+    let selectedValue = preservedValue;
+    if (rates && preservedValue) {
+      const previousRate = parseRateDescription(preservedValue);
+      const matchingRate = rates.find((item) => {
+        if (item.description === preservedValue) return true;
+        const candidate = parseRateDescription(item.description);
+        return (
+          previousRate?.kind === "percentage" &&
+          candidate?.kind === "percentage" &&
+          previousRate.percent === candidate.percent
+        );
+      });
+      selectedValue = matchingRate?.description || "";
+    }
+    rate.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = rates ? "Select rate" : "Select rate (%)";
+    rate.appendChild(placeholder);
+    (rates || JSON.parse(rate.dataset.manualOptions || "[]")).forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.description ?? item.value;
+      option.textContent = item.description ?? item.text;
+      if (item.id) option.dataset.referenceId = item.id;
+      rate.appendChild(option);
+    });
+    if (
+      selectedValue &&
+      ![...rate.options].some((option) => option.value === selectedValue) &&
+      !rates
+    ) {
+      const option = document.createElement("option");
+      option.value = selectedValue;
+      option.textContent = selectedValue;
+      rate.appendChild(option);
+    }
+    rate.value = selectedValue || "";
+    const selected = rate.selectedOptions[0];
+    setHidden(row, "[data-rate-id]", selected?.dataset.referenceId || "");
+  }
+
+  function clearSroFields(row, clearValues = true) {
+    restoreReferenceInput(row, "sro_schedule_no", clearValues);
+    restoreReferenceInput(row, "sro_item_serial_no", clearValues);
+    setHidden(row, "[data-sro-schedule-id]", "");
+    setHidden(row, "[data-sro-item-id]", "");
+  }
+
+  async function loadSroItems(row, scheduleId, preservedValue = null) {
+    const invoiceDate = invoiceDateInput.value;
+    if (!scheduleId || !invoiceDate) return;
+    const serial = valueOf(row, "sro_item_serial_no");
+    const preserved = preservedValue ?? serial?.value ?? "";
+    try {
+      const items = await fetchReference({
+        kind: "sro-item",
+        date: invoiceDate,
+        sro_id: scheduleId,
+      });
+      if (items === null) {
+        restoreReferenceInput(row, "sro_item_serial_no");
+        setHidden(row, "[data-sro-item-id]", "");
+      } else if (!items.length) {
+        restoreReferenceInput(row, "sro_item_serial_no", true);
+        setHidden(row, "[data-sro-item-id]", "");
+      } else {
+        const field = replaceWithReferenceSelect(
+          row,
+          "sro_item_serial_no",
+          items,
+          "Select SRO item serial",
+          true,
+        );
+        if (field) {
+          field.value = items.some((item) => item.description === preserved)
+            ? preserved
+            : "";
+          const option = field.selectedOptions[0];
+          setHidden(row, "[data-sro-item-id]", option?.dataset.referenceId || "");
+        }
+      }
+    } catch (error) {
+      restoreReferenceInput(row, "sro_item_serial_no");
+      setHidden(row, "[data-sro-item-id]", "");
+    }
+    updateReview();
+  }
+
+  async function loadSroSchedules(row, rateId) {
+    const invoiceDate = invoiceDateInput.value;
+    if (!rateId || !invoiceDate) return;
+    const existing = valueOf(row, "sro_schedule_no")?.value || "";
+    try {
+      const schedules = await fetchReference({
+        kind: "sro",
+        date: invoiceDate,
+        rate_id: rateId,
+      });
+      if (schedules === null) {
+        clearSroFields(row, false);
+      } else if (!schedules.length) {
+        clearSroFields(row, true);
+      } else {
+        const serialValue = valueOf(row, "sro_item_serial_no")?.value || "";
+        const field = replaceWithReferenceSelect(
+          row,
+          "sro_schedule_no",
+          schedules,
+          "Select SRO schedule",
+          true,
+        );
+        if (field) {
+          field.value = schedules.some((item) => item.description === existing)
+            ? existing
+            : "";
+          const option = field.selectedOptions[0];
+          const scheduleId = option?.dataset.referenceId || "";
+          setHidden(row, "[data-sro-schedule-id]", scheduleId);
+          setHidden(row, "[data-sro-item-id]", "");
+          restoreReferenceInput(row, "sro_item_serial_no", true);
+          if (scheduleId)
+            await loadSroItems(row, scheduleId, serialValue);
+        }
+      }
+    } catch (error) {
+      clearSroFields(row, false);
+    }
+    updateReview();
+  }
+
+  async function loadRates(row, reset = false) {
+    const rate = valueOf(row, "rate");
+    const saleType = valueOf(row, "sale_type")?.value || "";
+    const date = invoiceDateInput.value;
+    if (!rate) return;
+    if (!rate.dataset.manualOptions) {
+      rate.dataset.manualOptions = JSON.stringify(
+        [...rate.options].filter((option) => option.value).map((option) => ({
+          value: option.value,
+          text: option.textContent,
+        })),
+      );
+    }
+    const requestId = Number(row.dataset.rateRequest || 0) + 1;
+    row.dataset.rateRequest = String(requestId);
+    const preserved = reset ? "" : rate.value;
+    if (!saleType || !date) {
+      addRateOptions(row, null, preserved);
+      if (reset) clearSroFields(row, true);
+      updateReview();
+      return;
+    }
+    try {
+      const rates = await fetchReference({ kind: "rate", sale_type: saleType, date });
+      if (requestId !== Number(row.dataset.rateRequest)) return;
+      if (rates === null || !rates.length) {
+        addRateOptions(row, null, preserved);
+        if (reset) clearSroFields(row, true);
+        updateReview();
+        return;
+      }
+      addRateOptions(row, rates, preserved);
+      const selectedId = valueOf(row, "rate")?.selectedOptions[0]?.dataset.referenceId;
+      if (selectedId) await loadSroSchedules(row, selectedId);
+      else clearSroFields(row, true);
+    } catch (error) {
+      if (requestId !== Number(row.dataset.rateRequest)) return;
+      addRateOptions(row, null, preserved);
+      if (reset) clearSroFields(row, true);
+    }
+    updateReview();
+  }
+
+  async function fetchHsUomsForRow(row) {
+    const hsInput = valueOf(row, "hs_code");
+    const uomSelect = valueOf(row, "uom");
+    if (!hsInput || !uomSelect) return;
+    const hsCode = hsInput.value.trim();
+    if (!hsCode) return;
+    if (!uomSelect.dataset.defaultOptions) {
+      uomSelect.dataset.defaultOptions = JSON.stringify(
+        [...uomSelect.options].map((opt) => ({
+          value: opt.value,
+          text: opt.textContent,
+        })),
+      );
+    }
+    const currentVal = uomSelect.value;
+    try {
+      const units = await fetchReference({ kind: "uom", hs_code: hsCode });
+      if (units && units.length) {
+        uomSelect.dataset.fbrRestricted = "true";
+        uomSelect.replaceChildren();
+        const defaultOpt = document.createElement("option");
+        defaultOpt.value = "";
+        defaultOpt.textContent = "Select UoM";
+        uomSelect.appendChild(defaultOpt);
+        units.forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.description;
+          option.textContent = item.description;
+          uomSelect.appendChild(option);
+        });
+        if (units.some((item) => item.description === "KG")) {
+          const man = document.createElement("option");
+          man.value = "man";
+          man.textContent = "Man (kg per man set per product)";
+          uomSelect.appendChild(man);
+        }
+        uomSelect.value = units.some((item) => item.description === currentVal) ||
+          (currentVal === "man" && units.some((item) => item.description === "KG"))
+          ? currentVal
+          : "";
+      } else {
+        uomSelect.dataset.fbrRestricted = "false";
+        restoreDefaultUomOptions(uomSelect, currentVal);
+      }
+    } catch (error) {
+      uomSelect.dataset.fbrRestricted = "false";
+      restoreDefaultUomOptions(uomSelect, currentVal);
+    }
+    updateReview();
+  }
+
+  function restoreDefaultUomOptions(uomSelect, preservedVal) {
+    if (!uomSelect.dataset.defaultOptions) return;
+    const defaults = JSON.parse(uomSelect.dataset.defaultOptions);
+    uomSelect.innerHTML = "";
+    let match = false;
+    defaults.forEach((optData) => {
+      const opt = document.createElement("option");
+      opt.value = optData.value;
+      opt.textContent = optData.text;
+      uomSelect.appendChild(opt);
+      if (optData.value === preservedVal) match = true;
+    });
+    if (match) {
+      uomSelect.value = preservedVal;
+    } else if (preservedVal) {
+      const opt = document.createElement("option");
+      opt.value = preservedVal;
+      opt.textContent = preservedVal;
+      uomSelect.appendChild(opt);
+      uomSelect.value = preservedVal;
+    }
+  }
+
+  function setupRow(row) {
+    row.addEventListener("input", updateReview);
+    row.addEventListener("change", (event) => {
+      const target = event.target;
+      if (target.matches("[name$='-sale_type']")) {
+        updateSaleTypeFields(row);
+        loadRates(row, true);
+      } else if (target.matches("[name$='-rate']")) {
+        const rateOption = target.selectedOptions[0];
+        setHidden(row, "[data-rate-id]", rateOption?.dataset.referenceId || "");
+        clearSroFields(row, true);
+        if (rateOption?.dataset.referenceId)
+          loadSroSchedules(row, rateOption.dataset.referenceId);
+        updateReview();
+      } else if (
+        target.tagName === "SELECT" &&
+        target.matches("[name$='-sro_schedule_no']")
+      ) {
+        const scheduleOption = target.selectedOptions?.[0];
+        const scheduleId = scheduleOption?.dataset.referenceId || "";
+        setHidden(row, "[data-sro-schedule-id]", scheduleId);
+        setHidden(row, "[data-sro-item-id]", "");
+        restoreReferenceInput(row, "sro_item_serial_no", true);
+        if (scheduleId) loadSroItems(row, scheduleId);
+      }
+      updateReview();
+    });
+
+    // Values and totals are always calculated; Sales Tax may be manual for unknown rates.
+    ["value_sales_excluding_tax", "total_values"].forEach((name) => {
+      const calculated = valueOf(row, name);
+      if (calculated) calculated.readOnly = true;
+    });
+
+    const manual = row.querySelector("[data-manual-tax]");
+    const further = valueOf(row, "further_tax");
+    if (manual && further) {
+      further.readOnly = true;
+      manual.addEventListener("change", () => {
+        further.readOnly = !manual.checked;
+        if (!manual.checked) further.value = "0.00";
+        updateReview();
+      });
+    }
+
+    const hsField = valueOf(row, "hs_code");
+    if (hsField) {
+      hsField.addEventListener("change", () => fetchHsUomsForRow(row));
+      hsField.addEventListener("blur", () => fetchHsUomsForRow(row));
+      if (hsField.value.trim()) {
+        fetchHsUomsForRow(row);
+      }
+
+    }
+
+    const rateField = valueOf(row, "rate");
+    if (rateField && !rateField.dataset.manualOptions) {
+      rateField.dataset.manualOptions = JSON.stringify(
+        [...rateField.options].filter((option) => option.value).map((option) => ({
+          value: option.value,
+          text: option.textContent,
+        })),
+      );
+    }
+    updateSaleTypeFields(row);
+    loadRates(row);
+
+    const master = valueOf(row, "product_master");
+    if (master) {
+      master.style.display = "none";
+      const search = document.createElement("input");
+      search.type = "text";
+      search.className = "product-search";
+      search.placeholder = "Type item name (matches product master)";
+      search.autocomplete = "off";
+      search.setAttribute("list", "product-options");
+      master.insertAdjacentElement("beforebegin", search);
+
+      const selected = products.find(
+        (entry) => String(entry.id) === master.value,
+      );
+      // On the edit page, items not linked to a master product would otherwise
+      // show an empty search box; fall back to the saved description.
+      search.value = selected
+        ? selected.item_name
+        : (valueOf(row, "product_description")?.value || "").trim();
+
+      search.addEventListener("input", () => {
+        const name = search.value.trim().toLowerCase();
+        const product = products.find(
+          (entry) => entry.item_name.toLowerCase() === name,
+        );
+        master.value = product ? String(product.id) : "";
+        if (product) {
+          valueOf(row, "product_description").value = product.item_name;
+          valueOf(row, "hs_code").value = product.hs_code;
+          fetchHsUomsForRow(row).then(() => {
+            if (product.uom) {
+              const uomSelect = valueOf(row, "uom");
+              // Product master may hold a unit not in the option list (e.g. a
+              // "man" alias); add it so the select can actually show it, then
+              // fire change so the kg preview refreshes on programmatic set.
+              if (
+                uomSelect &&
+                uomSelect.dataset.fbrRestricted !== "true" &&
+                ![...uomSelect.options].some((o) => o.value === product.uom)
+              ) {
+                const opt = document.createElement("option");
+                opt.value = product.uom;
+                opt.textContent = product.uom;
+                uomSelect.appendChild(opt);
+              }
+              uomSelect.value = product.uom;
+              // Copy the product's own kg-per-man into the line (only when the
+              // unit converts); the snapshot freezes whatever is in this input.
+              const kgField = valueOf(row, "kg_per_man");
+              if (kgField) {
+                kgField.value =
+                  isManUnit(product.uom) && product.kg_per_man != null
+                    ? product.kg_per_man
+                    : "";
+              }
+              uomSelect.dispatchEvent(new Event("change"));
+            }
+            updateReview();
+          });
+          valueOf(row, "unit_price").value = product.sale_price;
+        }
+        updateReview();
+      });
+    }
+
+    // Per-line "Kg per man" input + live kg preview next to the quantity
+    // (mirror of unit_conversion for display only; the server is the
+    // authority and re-validates every value).
+    const uomField = valueOf(row, "uom");
+    const qtyField = valueOf(row, "quantity");
+    const kgField = valueOf(row, "kg_per_man");
+    const kgRow = row.querySelector("[data-kg-per-man-row]");
+    if (uomField && qtyField) {
+      const preview = document.createElement("small");
+      preview.className = "field-help kg-conversion-preview";
+      preview.style.display = "none";
+      qtyField.insertAdjacentElement("afterend", preview);
+      const refreshKg = () => {
+        const isMan = isManUnit(uomField.value);
+        if (kgField) {
+          if (isMan && !kgField.value && DEFAULT_KG_PER_MAN > 0) {
+            // Typed man without a product value: prefill the suggested
+            // default (editable); a product-prefilled value stays as is.
+            kgField.value = String(DEFAULT_KG_PER_MAN);
+          }
+          if (kgRow) kgRow.hidden = !isMan;
+        }
+        const quantity = parseFloat(qtyField.value) || 0;
+        const kgPerMan = kgField ? parseFloat(kgField.value) || 0 : 0;
+        if (isMan && quantity > 0 && kgPerMan > 0) {
+          preview.textContent = `= ${fmtGrouped(quantity * kgPerMan)} kg`;
+          preview.style.display = "block";
+        } else {
+          preview.style.display = "none";
+        }
+      };
+      uomField.addEventListener("change", refreshKg);
+      uomField.addEventListener("input", refreshKg);
+      qtyField.addEventListener("input", refreshKg);
+      kgField?.addEventListener("input", refreshKg);
+      refreshKg();
+    }
+
+    row
+      .querySelector("[data-remove-item]")
+      ?.addEventListener("click", () => removeRow(row));
+  }
+
+  document.querySelectorAll("[data-item-form]").forEach(setupRow);
+
+  function updateSaleTypeFields(row) {
+    const saleTypeField = valueOf(row, "sale_type");
+    const saleType = saleTypeField?.value || "";
+    const retailRow = row.querySelector("[data-third-schedule-retail-row]");
+    const retailInput = valueOf(row, "unit_retail_price");
+    const isThirdSchedule = requiresRetailPrice(row);
+    if (retailRow) retailRow.hidden = !isThirdSchedule;
+    if (retailInput) {
+      retailInput.required = isThirdSchedule;
+      if (isThirdSchedule) retailInput.setAttribute("min", "0.000001");
+      else {
+        retailInput.removeAttribute("min");
+        retailInput.setCustomValidity("");
+      }
+    }
+    const requiredIndicator = row.querySelector(
+      "[data-retail-price-required-indicator]",
+    );
+    if (requiredIndicator) requiredIndicator.hidden = !isThirdSchedule;
+    const retailErrors = row.querySelector("[data-retail-price-errors]");
+    if (!isThirdSchedule && retailErrors) retailErrors.replaceChildren();
+    const tollHint = row.querySelector("[data-toll-hint]");
+    if (tollHint) tollHint.hidden = saleType !== "Toll Manufacturing";
+  }
+
+  invoiceDateInput.addEventListener("change", () => {
+    itemForms
+      .querySelectorAll("[data-item-form]:not([data-removed='true'])")
+      .forEach((row) => loadRates(row, true));
+  });
+
+  document.getElementById("add-item").addEventListener("click", () => {
+    const index = Number(totalForms.value);
+    itemForms.insertAdjacentHTML(
+      "beforeend",
+      itemTemplate.innerHTML.replaceAll("__prefix__", index),
+    );
+    totalForms.value = index + 1;
+    setupRow(itemForms.lastElementChild);
+    updateReview();
+  });
+
+  const escapeHtml = (value) =>
+    value.replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[ch]);
+  const fieldValue = (id) => (document.getElementById(id)?.value || "").trim();
+
+  document.getElementById("preview-invoice").addEventListener("click", () => {
+    const buyer = fieldValue("id_buyer_business_name") || "Buyer not entered";
+    const buyerLines = [
+      ["NTN/CNIC", fieldValue("id_buyer_ntn_cnic")],
+      ["Address", fieldValue("id_buyer_address")],
+      ["Registration", fieldValue("id_buyer_registration_type")],
+      ["Province", fieldValue("id_buyer_province")],
+      ["STRN", fieldValue("id_buyer_strn")],
+    ]
+      .filter(([, value]) => value)
+      .map(
+        ([label, value]) =>
+          `<span class="preview-buyer-line"><strong>${label}:</strong> ${escapeHtml(value)}</span>`,
+      )
+      .join("");
+    const previewRows = [];
+    itemForms
+      .querySelectorAll("[data-item-form]:not([data-removed='true'])")
+      .forEach((row) => {
+        const description = (valueOf(row, "product_description")?.value || "").trim();
+        const quantity = numberOf(row, "quantity");
+        if (!description || !quantity) return;
+        const calc = calculateRow(row);
+        previewRows.push(
+          `<tr><td>${escapeHtml(description)}</td><td class="num">${escapeHtml(valueOf(row, "rate")?.value || "0")}</td><td>${escapeHtml(valueOf(row, "uom")?.value || "-")}</td><td class="num">${quantity}</td><td class="num">${fmt(numberOf(row, "unit_price"))}</td><td class="num">${fmt(calc.value)}</td><td class="num">${fmt(calc.tax)}</td><td class="num">${fmt(calc.total)}</td></tr>`,
+        );
+      });
+    document.getElementById("preview-items-body").innerHTML =
+      previewRows.join("") ||
+      '<tr class="preview-empty"><td colspan="8">Add a line item below to see it summarized here.</td></tr>';
+    document.getElementById("preview-content").innerHTML =
+      `<p><strong>${escapeHtml(buyer)}</strong>${buyerLines}</p><p>Draft total: <strong>PKR ${document.getElementById("subtotal-total").textContent}</strong></p><p class="muted">This is a review preview. No invoice has been submitted to FBR.</p>`;
+    document.getElementById("invoice-preview").showModal();
+  });
+
+  document
+    .getElementById("close-preview")
+    .addEventListener("click", () =>
+      document.getElementById("invoice-preview").close(),
+    );
+
+  const toastRegion = document.getElementById("toast-region");
+  function showToast(message, kind = "error") {
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${kind}`;
+    toast.textContent = message;
+    toastRegion.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add("toast-hide");
+      setTimeout(() => toast.remove(), 300);
+    }, 5000);
+  }
+
+  const NTN_CNIC_RE = /^[A-Za-z0-9]+$/;
+  const invoiceForm = document.getElementById("invoice-form");
+  invoiceForm.addEventListener("submit", (event) => {
+    if (!validateInvoiceDate()) {
+      event.preventDefault();
+      invoiceDateInput.focus();
+      showToast(invoiceDateMessage, "error");
+      return;
+    }
+
+    const unusedRows = new Set();
+    itemForms.querySelectorAll("[data-item-form]").forEach((row) => {
+      const touched =
+        (valueOf(row, "product_description")?.value || "").trim() ||
+        numberOf(row, "quantity") > 0 ||
+        numberOf(row, "unit_price") > 0 ||
+        valueOf(row, "product_master")?.value;
+      if (!touched || row.dataset.removed === "true") unusedRows.add(row);
+    });
+
+    const problems = [];
+    invoiceForm.querySelectorAll("input, select, textarea").forEach((el) => {
+      if (el.disabled || !el.required || el.type === "checkbox") return;
+      if (unusedRows.has(el.closest("[data-item-form]"))) return;
+      if (!el.value.trim()) {
+        problems.push(`${el.labels?.[0]?.textContent?.trim() || el.name} is required.`);
+      }
+    });
+
+    const ntn = fieldValue("id_buyer_ntn_cnic");
+    if (ntn && !NTN_CNIC_RE.test(ntn)) {
+      problems.push(
+        "Buyer NTN/CNIC can contain only letters and numbers.",
+      );
+    }
+
+    const filledRows = [...itemForms.querySelectorAll(
+      "[data-item-form]:not([data-removed='true'])",
+    )].filter((row) => {
+      const description = (valueOf(row, "product_description")?.value || "").trim();
+      return description && numberOf(row, "quantity") > 0;
+    });
+    if (!filledRows.length) {
+      problems.push("Add at least one line item with a description and quantity.");
+    }
+
+    if (problems.length) {
+      event.preventDefault();
+      problems.slice(0, 4).forEach((problem) => showToast(problem, "error"));
+      if (problems.length > 4) {
+        showToast(`${problems.length - 4} more fields need attention.`, "error");
+      }
+    }
+  });
+
+  const customerFields = {
+    ntn_cnic: document.getElementById("id_buyer_ntn_cnic"),
+    business_name: document.getElementById("id_buyer_business_name"),
+    registration_type: document.getElementById("id_buyer_registration_type"),
+    province: document.getElementById("id_buyer_province"),
+    strn: document.getElementById("id_buyer_strn"),
+    address: document.getElementById("id_buyer_address"),
+  };
+
+  const customerMatch = document.getElementById("customer-match");
+  customerFields.ntn_cnic.addEventListener("input", () => {
+    const customer = customers.find(
+      (entry) => entry.ntn_cnic.trim() === customerFields.ntn_cnic.value.trim(),
+    );
+    if (!customer) {
+      customerMatch.textContent = "";
+      return;
+    }
+
+    customerFields.business_name.value = customer.business_name;
+    customerFields.registration_type.value =
+      customer.registration_type === "registered"
+        ? "Registered"
+        : "Unregistered";
+    customerFields.province.value = customer.province;
+    customerFields.strn.value = customer.strn;
+    customerFields.address.value = customer.address;
+    customerMatch.textContent = `Customer found: ${customer.business_name}`;
+    customerMatch.classList.add("is-found");
+  });
+
+  updateReview();
+</script>
+{% endblock %}
+
+

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Guides — FBR e-Invoicing Tips | Invoxa{% endblock %}
+{% block meta_description %}
+<meta name="description" content="Practical guides on FBR e-invoicing in Pakistan: digital invoicing rules, sales tax invoice basics and getting the most out of Invoxa." />
+{% endblock %}
+
+{% block header %}{% include "partials/public_nav.html" with nav_container="max-w-5xl" %}{% endblock %}
+
+{% block page_content %}
+<main class="bg-slate-50 font-sans text-slate-900" role="main">
+  <section class="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+    <div class="max-w-2xl">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-brand-light px-3 py-1 text-xs font-semibold text-emerald-700">Invoxa Guides</span>
+      {# max-w-none undoes app.css's legacy `h1 { max-width: 11ch }`, which otherwise breaks this short heading into stubby one-word lines. #}
+      <h1 class="landing-h1 mt-5 max-w-none text-4xl text-slate-900 sm:text-5xl">FBR e-invoicing guides &amp; tips</h1>
+      <p class="mt-4 text-base leading-relaxed text-slate-500 sm:text-lg">
+        Plain-language articles on FBR digital invoicing, sales tax compliance in
+        Pakistan and using Invoxa day to day. Start with the
+        <a class="font-semibold text-emerald-700 hover:underline" href="{% url 'accounts:setup_guide' %}">setup guide</a>
+        if you are new.
+      </p>
+    </div>
+
+    {% if posts %}
+    <div class="mt-12 grid gap-6 sm:grid-cols-2">
+      {% for post in posts %}
+      <article class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+        <div class="flex items-center gap-2.5">
+          <time class="text-xs font-semibold uppercase tracking-wider text-slate-400" datetime="{{ post.published_at|date:'c' }}">
+            {{ post.published_at|date:"j M Y" }}
+          </time>
+          {# Video posts come from guides/video_posts.py and flag themselves with is_video. #}
+          {% if post.is_video %}
+          <span class="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-brand-light px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true"><polygon points="23 7 13.5 12.5 23 18 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            Video
+          </span>
+          {% endif %}
+        </div>
+        <h2 class="landing-h3 mt-3 text-xl text-slate-900">
+          <a class="transition-colors hover:text-emerald-700" href="{{ post.get_absolute_url }}">{{ post.title }}</a>
+        </h2>
+        <p class="mt-2 flex-1 text-sm leading-relaxed text-slate-500">{{ post.meta_description }}</p>
+        <a class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:text-emerald-800" href="{{ post.get_absolute_url }}">
+          {% if post.is_video %}Watch the guide{% else %}Read guide{% endif %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="mt-12 rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm">
+      <p class="text-base font-semibold text-slate-900">No guides published yet</p>
+      <p class="mt-2 text-sm leading-relaxed text-slate-500">
+        Check back soon, or explore the
+        <a class="font-semibold text-emerald-700 hover:underline" href="{% url 'accounts:landing' %}">Invoxa product tour</a>.
+      </p>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

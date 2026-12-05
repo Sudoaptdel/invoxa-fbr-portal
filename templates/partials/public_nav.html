@@ -1,0 +1,87 @@
+{% load static %}
+{% comment %}
+  Public marketing header — the "latest design" sticky nav used across public
+  pages (landing + guides). Anchor links point back to the landing page so the
+  nav works from any public page. Self-contained mobile toggle.
+
+  `active_nav` highlights a nav item on pages that are not in that app's
+  namespace (e.g. /get-started/ passes "guides"), so the nav still shows where
+  the reader is. Callers that pass nothing keep the namespace-based behaviour.
+
+  The inline link row switches at `lg`, not `md`: seven labels plus the logo
+  and both call-to-action buttons need ~790px, so at 768px they would wrap
+  inside the fixed h-14 bar and break the header height.
+
+  `nav_container` overrides the bar's max width so the logo and the CTA line up
+  with the page's own content column (the guides list is a 5xl column on a 7xl
+  bar otherwise). Keep it at 5xl or wider — the link row needs ~790px, so a 3xl
+  bar would wrap. Callers that pass nothing keep the landing page's max-w-7xl.
+{% endcomment %}
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-slate-50/80 backdrop-blur-md">
+  <div class="mx-auto flex h-14 w-full {{ nav_container|default:'max-w-7xl' }} items-center justify-between px-4 sm:px-6 lg:px-8">
+    <a href="{% url 'accounts:landing' %}" class="flex shrink-0 items-center gap-2.5" aria-label="Invoxa home">
+      <img class="brand-logo brand-logo--md" src="{% static 'img/invoxa_logo.png' %}" alt="Invoxa" />
+    </a>
+
+    <nav class="hidden items-center gap-6 lg:flex" aria-label="Public navigation">
+      <a href="{% url 'accounts:landing' %}#product" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Product</a>
+      <a href="{% url 'accounts:landing' %}#features" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Features</a>
+      <a href="{% url 'accounts:landing' %}#multi-tenant" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Multi-Tenant</a>
+      <a href="{% url 'accounts:landing' %}#security" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Security</a>
+      <a href="{% url 'accounts:landing' %}#pricing" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Pricing</a>
+      <a href="{% url 'accounts:landing' %}#faq" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">FAQ</a>
+      {% if request.resolver_match.namespace == 'guides' or active_nav == 'guides' %}
+      <a href="{% url 'guides:list' %}" class="relative whitespace-nowrap text-sm font-semibold text-slate-900 after:absolute after:inset-x-0 after:-bottom-1 after:h-[2px] after:rounded-full after:bg-brand after:content-['']" aria-current="page">Guides</a>
+      {% else %}
+      <a href="{% url 'guides:list' %}" class="whitespace-nowrap text-sm font-medium text-slate-500 transition-colors hover:text-slate-900">Guides</a>
+      {% endif %}
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-3">
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'accounts:dashboard' %}" class="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-xl text-sm font-medium transition-colors">Open Dashboard</a>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="hidden px-4 py-2 rounded-xl text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 sm:inline-flex">Log In</a>
+      <a href="{% url 'accounts:register' %}" class="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-xl text-sm font-medium transition-colors">Get Started</a>
+      {% endif %}
+      <button type="button" id="public-menu-toggle" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 lg:hidden" aria-label="Toggle menu" aria-expanded="false" aria-controls="public-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav id="public-menu" class="hidden border-t border-slate-200 bg-slate-50 px-4 py-2 lg:hidden" aria-label="Public navigation mobile">
+    <div class="flex flex-col gap-1">
+      <a href="{% url 'accounts:landing' %}#product" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Product</a>
+      <a href="{% url 'accounts:landing' %}#features" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Features</a>
+      <a href="{% url 'accounts:landing' %}#multi-tenant" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Multi-Tenant</a>
+      <a href="{% url 'accounts:landing' %}#security" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Security</a>
+      <a href="{% url 'accounts:landing' %}#pricing" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Pricing</a>
+      <a href="{% url 'accounts:landing' %}#faq" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">FAQ</a>
+      {% if request.resolver_match.namespace == 'guides' or active_nav == 'guides' %}
+      <a href="{% url 'guides:list' %}" class="rounded-lg bg-brand-light px-3 py-2 text-sm font-semibold text-emerald-700" aria-current="page">Guides</a>
+      {% else %}
+      <a href="{% url 'guides:list' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Guides</a>
+      {% endif %}
+      {% if not request.user.is_authenticated %}
+      <a href="{% url 'accounts:login' %}" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white sm:hidden">Log In</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>
+<script>
+  (function () {
+    var toggle = document.getElementById("public-menu-toggle");
+    var menu = document.getElementById("public-menu");
+    if (!toggle || !menu) { return; }
+    toggle.addEventListener("click", function () {
+      var open = menu.classList.toggle("hidden") === false;
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    menu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) {
+        menu.classList.add("hidden");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+    });
+  })();
+</script>
